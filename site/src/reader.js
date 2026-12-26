@@ -1,9 +1,10 @@
-import { query, variants, identity } from "./archive.js";
+import { query, variants, identity, relays } from "./archive.js";
 const $ = (s) => document.querySelector(s);
 const dialog = $("#reader"),
   versions = $("#versions"),
   select = $("#chosen"),
-  frame = $("iframe");
+  template = $("iframe");
+template.remove();
 const stamp = (d) => d.toISOString().slice(11, 19);
 export const day = (d) =>
   d.toLocaleDateString("en-GB", {
@@ -22,8 +23,7 @@ function show(item) {
   abort?.abort();
   abort = new AbortController();
   const signal = abort.signal;
-  frame.hidden = true;
-  frame.removeAttribute("srcdoc");
+  dialog.querySelector("iframe")?.remove();
   $("#original").href = item.source;
   $("#original").textContent = item.source;
   $("#original").title = "Open live page in a new tab";
@@ -38,8 +38,11 @@ function show(item) {
         "Loading archive from mirror " + n + " of " + item.mirrors.length + "…";
     });
     if (signal.aborted) return;
+    // Mount a new document so changing dates does not add iframe history entries.
+    const frame = template.cloneNode();
     frame.srcdoc = staticHTML(html);
     frame.hidden = false;
+    dialog.append(frame);
     $("#loading").hidden = true;
     $("#verification").textContent =
       (item.hash ? "SHA-256 verified" : "No file hash") + " · " + host;
@@ -57,6 +60,8 @@ function draw() {
   $("#newer").disabled = active >= ordered.length - 1;
   select.replaceChildren();
   versions.replaceChildren();
+  const counts = new Map();
+  for (const i of ordered) counts.set(i.day, (counts.get(i.day) || 0) + 1);
   ordered.forEach((item, index) => {
     const label = day(item.date) + " · " + stamp(item.date) + " UTC";
     select.add(new Option(label, index, false, item === selected));
@@ -65,8 +70,7 @@ function draw() {
     button.title = label;
     button.setAttribute("aria-label", label);
     button.setAttribute("aria-pressed", String(item === selected));
-    if (ordered.filter((i) => i.day === item.day).length > 1)
-      button.textContent += " " + stamp(item.date);
+    if (counts.get(item.day) > 1) button.textContent += " " + stamp(item.date);
     button.onclick = () => show(item);
     versions.append(button);
   });
@@ -103,11 +107,12 @@ export function openReader(item, known) {
   cancel = query(item.source, add, (_, success) => {
     done++;
     if (success) ok++;
+    const changed = ordered.length !== all.size;
     update();
-    draw();
+    if (changed) draw();
   });
 }
-import { relays } from "./archive.js";
+
 $("#older").onclick = () => show(ordered[ordered.indexOf(selected) - 1]);
 $("#newer").onclick = () => show(ordered[ordered.indexOf(selected) + 1]);
 select.onchange = () => show(ordered[select.value]);
@@ -119,6 +124,6 @@ window.addEventListener("popstate", () => {
 dialog.onclose = () => {
   abort?.abort();
   cancel?.();
-  frame.removeAttribute("srcdoc");
+  dialog.querySelector("iframe")?.remove();
   if (history.state?.reader) history.back();
 };

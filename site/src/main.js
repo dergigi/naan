@@ -119,6 +119,10 @@ function render() {
         ),
     )
     .sort((a, b) => b.date - a.date);
+  const blocked = rows.filter((i) => challenge(i.title)).length;
+  $("#blocked").hidden = !blocked;
+  $("#blocked span").textContent = blocked;
+  if (!$("#include").checked) rows = rows.filter((i) => !challenge(i.title));
   const selected = month.value;
   month.replaceChildren(new Option("All months", ""));
   for (const m of new Set(rows.map((i) => i.day.slice(0, 7))))
@@ -134,10 +138,6 @@ function render() {
     );
   month.value = selected;
 
-  const blocked = rows.filter((i) => challenge(i.title)).length;
-  $("#blocked").hidden = !blocked;
-  $("#blocked span").textContent = blocked;
-  if (!$("#include").checked) rows = rows.filter((i) => !challenge(i.title));
   timeline(rows, lookup, month, open);
   if (month.value) rows = rows.filter((i) => i.day.startsWith(month.value));
   const statuses = [...state.values()],
@@ -215,6 +215,7 @@ $("form").onsubmit = (e) => {
   e.preventDefault();
   reset();
   const url = input.value.trim();
+  input.blur();
   if (variants(url).length) {
     tabs("all");
     fetchIndex(url);
@@ -226,7 +227,10 @@ $("form").onsubmit = (e) => {
 input.addEventListener("input", () => input.setCustomValidity(""));
 $("#about").onclick = () => $("#info").showModal();
 $(".close").onclick = () => $("#info").close();
-$("#include").onchange = render;
+$("#include").onchange = () => {
+  reset();
+  render();
+};
 $("#refresh").onclick = () => fetchIndex(lookup);
 month.onchange = () => {
   limit = 30;

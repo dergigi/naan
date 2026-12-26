@@ -34,7 +34,7 @@
         <input
           aria-label="Search by title or URL"
           type="search"
-          placeholder="Enter a URL or search by title"
+          placeholder="URL or title"
           autocomplete="off"
           maxlength="2048"
         />
@@ -46,6 +46,7 @@
           <button id="clear" hidden>Clear dates ×</button>
         </div>
         <div id="chart"></div>
+        <div id="calendar"></div>
         <div id="dates"></div>
       </section>
       <section class="bar">
@@ -83,8 +84,9 @@
         its history on Nostr. Leave out private links.
       </p>
       <p>
-        Select a month on the graph to narrow the results. Open an archive and
-        choose a capture time to see that version. All dates use UTC.
+        Select a month to narrow results. Blue dates have one capture, gold
+        dates have several. Open an archive and choose a capture time to see
+        that version. All dates use UTC.
       </p>
       <p>
         NAAN checks signed receipts from public relays and loads saved HTML from

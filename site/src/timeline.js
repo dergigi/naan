@@ -68,11 +68,30 @@ export function timeline(rows, lookup, month, open) {
     };
     chart.append(button);
   }
-  chart.scrollLeft = chart.scrollWidth;
+  const focus = chart.querySelector("[aria-pressed=true]");
+  chart.scrollLeft = focus
+    ? focus.offsetLeft - chart.offsetLeft - chart.clientWidth / 2
+    : chart.scrollWidth;
+  const calendar = $("#calendar");
+  calendar.replaceChildren();
+  if (lookup && rows.length > 1) {
+    const groups = new Map();
+    for (const item of rows) {
+      if (item.video || (month.value && !item.day.startsWith(month.value)))
+        continue;
+      const key = item.day.slice(0, 7);
+      if (!groups.has(key)) groups.set(key, new Map());
+      const days = groups.get(key);
+      if (!days.has(item.day)) days.set(item.day, []);
+      days.get(item.day).push(item);
+    }
+    for (const [key, days] of groups)
+      calendar.append(calendarMonth(key, days, open));
+  }
   const dates = $("#dates");
   dates.replaceChildren();
   if (lookup)
-    for (const item of rows.toReversed()) {
+    for (const item of rows) {
       if (item.video || (month.value && !item.day.startsWith(month.value)))
         continue;
       const b = document.createElement("button");
@@ -81,4 +100,42 @@ export function timeline(rows, lookup, month, open) {
       b.onclick = () => open(item);
       dates.append(b);
     }
+}
+
+// Each marked day opens its last capture. The reader lists every time in UTC.
+function calendarMonth(key, days, open) {
+  const grid = document.createElement("section");
+  const date = new Date(key + "-01T00:00:00Z");
+  const heading = document.createElement("h2");
+  heading.textContent = date.toLocaleString("en", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  grid.append(heading);
+  for (const name of "SMTWTFS") {
+    const cell = document.createElement("small");
+    cell.textContent = name;
+    grid.append(cell);
+  }
+  while (date.toISOString().startsWith(key)) {
+    const items = days.get(date.toISOString().slice(0, 10));
+    const cell = document.createElement(items ? "button" : "span");
+    cell.textContent = date.getUTCDate();
+    if (date.getUTCDate() === 1)
+      cell.style.gridColumnStart = date.getUTCDay() + 1;
+    if (items) {
+      cell.title =
+        day(date) +
+        " · " +
+        items.length +
+        (items.length === 1 ? " capture" : " captures");
+      cell.setAttribute("aria-label", cell.title);
+      cell.classList.toggle("multiple", items.length > 1);
+      cell.onclick = () => open(items[0]);
+    }
+    grid.append(cell);
+    date.setUTCDate(date.getUTCDate() + 1);
+  }
+  return grid;
 }

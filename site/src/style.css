@@ -572,3 +572,70 @@ iframe {
     gap: 8px;
   }
 }
+#calendar {
+  display: flex;
+  gap: 22px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+#calendar section {
+  margin: 18px 0 6px;
+  display: grid;
+  grid-template-columns: repeat(7, 32px);
+  grid-auto-rows: 32px;
+  text-align: center;
+  align-items: center;
+  font-size: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+#calendar h2 {
+  grid-column: span 7;
+  font:
+    700 16px "Avenir Next",
+    "Segoe UI",
+    sans-serif;
+  color: var(--ink);
+  margin: 0;
+}
+#calendar button {
+  background: #d7e8ff;
+  color: var(--ink);
+  font-weight: 700;
+  border-radius: 50%;
+  height: 30px;
+  width: 30px;
+}
+#calendar button.multiple {
+  background: var(--gold);
+}
+#calendar button:hover {
+  background: var(--ink);
+  color: white;
+}
+@media (max-width: 720px) {
+  #calendar section {
+    grid-template-columns: repeat(7, 36px);
+    grid-auto-rows: 36px;
+  }
+  #calendar button {
+    height: 35px;
+    width: 35px;
+  }
+}
+@media (max-width: 360px) {
+  nav {
+    gap: 9px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .brand {
+    font-size: 23px;
+  }
+  .step button {
+    width: 32px;
+  }
+  .step select {
+    font-size: 13px;
+  }
+}
