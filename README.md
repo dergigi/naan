@@ -6,9 +6,9 @@ NAAN nodes are agents that download, archive, and re-upload web content to [Blos
 
 ## Search and operations
 
-[Open the index](https://naan.dergigi.com). Typing filters recent results locally. Submitting a URL sends HTTP and HTTPS variants to public relays. Select a receipt to see other copies and the publisher. A signed hash can be compared with the SHA-256 of a downloaded file. Archive availability depends on the mirrors.
+[Open the index](https://naan.dergigi.com). Typing filters recent results locally. Submitting a URL sends HTTP and HTTPS variants to public relays. Select **Open archive** to read saved HTML. A URL with multiple captures has a calendar. Choose a marked day or use the reader arrows to change versions. Dates use UTC. The sandboxed reader supports HTML up to 32 MiB from HTTPS mirrors that permit browser access. Scripts and live resources stay disabled. Select a receipt to see other copies and the publisher. A signed hash can be compared with the SHA-256 of a downloaded file. Archive availability depends on the mirrors.
 
-The Vercel project builds from `site/` on master. Run `npm ci && npm test && npm run build` there. Run `bash tests/archive.sh` from the repository root for offline capture and publishing fixtures with disposable keys and local command substitutes.
+The Vercel project builds from `site/` on master. Run `npm ci && npm test && npm run build` there. For browser tests, start `npm run preview` after building and run `npm run test:reader` with Chrome installed. Run `bash tests/archive.sh` from the repository root for offline capture and publishing fixtures with disposable keys and local command substitutes.
 
 The production archiver runs separately. Deploy `scripts/` together on the worker, keeping its key file, cookies, state directories and archives in place. Check Bash 4+, GNU utilities including timeout, curl, jq, Chromium, SingleFile and a nak version supporting NOSTR_SECRET_KEY. Check scheduler logs for both mention and reaction jobs. The default reaction window is 30 minutes. Use a separate STATE_DIR and --dry-run for historical inspection. Review missed requests before any backfill. The Vercel build neither updates the worker nor signs nsite deployments.
 

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-26
+
+### Added
+
+- Open saved HTML in a sandboxed reader, switch between capture dates and times, and return to the search results.
+- Browse monthly activity and select marked calendar days for URLs with multiple captures.
+- Adopt the Stacked Naan logo and matching favicon.
+
+### Changed
+
+- Redesign the archive around URL history, with compact search and a persistent date toolbar in the reader.
+
+### Fixed
+
+- Read HTML served as an attachment without starting a download. Verify available SHA-256 hashes and try another mirror on failure.
+
 ## [0.9.0] - 2026-12-26
 
 ### Added
