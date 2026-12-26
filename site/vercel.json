@@ -10,7 +10,7 @@
   "functions": {
     "api/archive.js": { "includeFiles": "dist/index.html" },
     "api/card.js": {
-      "includeFiles": "{public/naan*,node_modules/@sparticuz/chromium/bin/**}",
+      "includeFiles": "{public/naan*,node_modules/@sparticuz/chromium/bin/**,node_modules/@fontsource-variable/noto-sans-jp/**}",
       "maxDuration": 30
     }
   }

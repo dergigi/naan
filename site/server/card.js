@@ -23,7 +23,7 @@ async function launch() {
   });
 }
 
-export async function render(item, html) {
+export async function render(item, preview) {
   const logo = await readFile(
     new URL("../public/naan.svg", import.meta.url),
     "utf8",
@@ -64,12 +64,24 @@ export async function render(item, html) {
     iframe{width:946px;height:790px;border:0;background:white;transform-origin:top left;transform:scale(.6)}
     #mark{position:absolute;inset:0 60px 0 0;display:grid;place-items:center}
     #mark svg{width:320px}
+    #mark.poster{inset:42px 62px 0 0;background:#091831}
+    #mark img{width:100%;height:100%;object-fit:contain;position:absolute}
+    #mark.poster:after{content:"";position:absolute;bottom:18px;left:25px;border:16px solid transparent;border-left:26px solid #ffcf60}
     </style>
     <main><header>${logo}NAAN</header><section><div id="type"></div><h1></h1><div id="host"></div></section>
     <footer><span id="date"></span><span id="time"></span></footer></main>
     <aside><div id="bar"><i></i><i></i><i></i></div><div id="mark">${logo}</div></aside>`);
     const info = details(item);
-    if (html) {
+    if (item.video && preview) {
+      await page.evaluate(async (src) => {
+        const img = new Image();
+        img.src = src;
+        await img.decode();
+        const mark = document.querySelector("#mark");
+        mark.className = "poster";
+        mark.replaceChildren(img);
+      }, preview);
+    } else if (preview) {
       await page.evaluate(
         (src) =>
           new Promise((resolve) => {
@@ -80,7 +92,7 @@ export async function render(item, html) {
             frame.srcdoc = src;
             document.querySelector("#mark").replaceWith(frame);
           }),
-        staticHTML(html),
+        staticHTML(preview),
       );
       const frame = page.frames()[1];
       const savedTitle = await frame.title();
@@ -93,6 +105,41 @@ export async function render(item, html) {
         if (heading && heading.getBoundingClientRect().top > 360)
           scrollBy(0, heading.getBoundingClientRect().top - 135);
       });
+    }
+    if (
+      /[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}]/u.test(info.title)
+    ) {
+      // The serverless browser ships without Japanese glyphs. Serve only
+      // requested font subsets from the installed package, never a CDN.
+      const fontRoot = new URL(
+        "../node_modules/@fontsource-variable/noto-sans-jp/",
+        import.meta.url,
+      );
+      await page.route(
+        /^https:\/\/card\.invalid\/files\/[a-z0-9-]+\.woff2$/,
+        async (route) => {
+          if (route.request().frame() !== page.mainFrame())
+            return route.abort();
+          const file = new URL(route.request().url()).pathname.slice(1);
+          await route.fulfill({
+            body: await readFile(new URL(file, fontRoot)),
+            contentType: "font/woff2",
+          });
+        },
+      );
+      const css = await readFile(new URL("index.css", fontRoot), "utf8");
+      await page.addStyleTag({
+        content:
+          css +
+          'h1{font-family:"Avenir Next","Open Sans",Arial,"Noto Sans JP Variable",sans-serif}',
+      });
+      await page.evaluate(
+        (text) =>
+          document.fonts
+            .load('700 52px "Noto Sans JP Variable"', text)
+            .then(() => true),
+        info.title,
+      );
     }
     await page.evaluate((info) => {
       for (const field of ["type", "host", "date", "time"])
