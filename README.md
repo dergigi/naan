@@ -12,6 +12,16 @@ NAAN nodes are agents that download, archive, and re-upload web content to [Blos
 
 The sandboxed reader supports HTML, ZIPs with an HTML entry point, and WACZ packages with a plain CDX or CDXJ index and individually gzipped response records. Downloads and cumulative extraction are each limited to 32 MiB. Mirrors must permit HTTPS browser access. Archived scripts and live resources stay disabled. NAAN injects its own viewing tools and scroll listener into the isolated reader to collapse the toolbar. Scroll up or tap the date to restore it. Select a receipt to see other copies and the publisher. A signed hash can be compared with the SHA-256 of a downloaded file. Archive availability depends on the mirrors.
 
+### Sharing previews
+
+Share `/archive/<event-id>` or `/archive/<event-id>/mirror/<number>`. These paths replace fragment URLs. Vercel serves capture metadata before JavaScript runs. The reader rechecks the signed receipt in the browser. The image at `/preview/<event-id>.png` represents the same capture across mirrors.
+
+The preview function reads signed events from the configured relays. It accepts content-addressed paths on blossom.primal.net, cdn.hzrd149.com and haven.dergigi.com, plus Primal’s matching storage redirect. It checks the SHA-256 digest and renders the saved HTML in an offline frame. It never visits the live source. Videos and files that cannot be previewed get a title card. If the receipt or renderer is unavailable, the homepage card is the fallback.
+
+Run `node render-card.mjs` from `site/` to refresh the homepage card. Static deployments need a fallback to index.html for reader paths. Capture-specific previews require the server functions.
+
+### Deployment
+
 The Vercel project builds from `site/` on master. Run `npm ci && npm test && npm run build` there. For browser tests, start `npm run preview` after building and run `npm run test:reader` with Chrome installed. Run `bash tests/archive.sh` from the repository root for offline capture and publishing fixtures with disposable keys and local command substitutes.
 
 For new HTML captures, SingleFile runs `scripts/reject-consent.js` in the browser. It looks for a visible, explicitly labeled rejection button on supported consent banners for up to five seconds while the document loads. Missing or ambiguous controls are left alone. Test with `CHROME_PATH=/path/to/chromium bash tests/consent.sh` using SingleFile with `--browser-script` support.

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-26
+
+### Added
+
+- Give each shared capture a title, source, UTC timestamp and 1200 × 630 social card. Page previews show a screenshot of the verified archive in Clean view. Videos and unavailable files use branded cards.
+
+### Changed
+
+- Replace fragment links with `/archive/<event-id>` and optional `/mirror/<number>` paths. Old fragment links no longer open the viewer.
+
 ## [0.14.4] - 2026-12-26
 
 ### Fixed
