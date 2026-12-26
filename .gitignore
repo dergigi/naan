@@ -1,6 +1,8 @@
 # Secrets
 .nostr-nsec.key
 *.nsec
+node.key
+.naan/
 
 # Agent workspace files (OpenClaw internals)
 SOUL.md

@@ -1,5 +1,7 @@
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { mkdir, realpath } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { isAbsolute, join, sep } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { getPublicKey } from "nostr-tools/pure";
 import { identity, runBatch } from "./queue.js";
@@ -26,8 +28,19 @@ const blossom = (
       throw Error("Use space-separated HTTPS origins in NAAN_BLOSSOM.");
     return url.origin;
   });
+if (live) {
+  if (!isAbsolute(dir)) throw Error("Use an absolute directory for NAAN_DATA.");
+  const root = await realpath(
+    fileURLToPath(new URL("../../", import.meta.url)),
+  );
+  await mkdir(dir, { recursive: true, mode: 0o700 });
+  const path = await realpath(dir);
+  if (path === root || path.startsWith(root + sep))
+    throw Error("Keep NAAN_DATA outside the checkout and the public site.");
+}
 const key = live ? await identity(dir) : undefined;
 if (live) {
+  console.log("Back up the private node.key securely from", dir);
   console.log("Public node key:", getPublicKey(key));
   console.log(
     "Processing public requests from the last 24 hours. Press Ctrl+C to stop.",
@@ -37,6 +50,10 @@ const retryAfter = new Map();
 do {
   try {
     await runBatch({ blossom, dir, key, retryAfter });
+    if (!live)
+      console.log(
+        "To process public requests and publish captures, run ./naan node --publish",
+      );
   } catch (error) {
     console.error(error.message);
     if (!live) process.exitCode = 1;
