@@ -51,6 +51,14 @@ export function staticHTML(html, mode = "clean", readability = "") {
       for (const child of el.childNodes) pending.push(child);
     }
   }
+  const output = serialize(doc);
+  if (!output.includes("<head>")) throw Error("Missing document head");
+  if (mode === "passive")
+    return output.replace(
+      "<head>",
+      () =>
+        `<head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}">`,
+    );
   // Keep the frame on an opaque origin. Only trusted viewer code may run.
   // Never interpolate archive data into this script. Install its policy before all archived markup.
   const nonce = crypto.randomUUID();
@@ -73,8 +81,6 @@ export function staticHTML(html, mode = "clean", readability = "") {
     ")();" +
     tools +
     "</script>";
-  const output = serialize(doc);
-  if (!output.includes("<head>")) throw Error("Missing document head");
   return output.replace("<head>", () => head);
 }
 
