@@ -83,7 +83,11 @@ else
     exit 1
   fi
 
-  TITLE=$(grep -oP '<title[^>]*>\K[^<]+' "$ARCHIVED_FILE" 2>/dev/null | head -1 || echo "")
+  TITLE=$(grep -Eio '<title[^>]*>[^<]+' "$ARCHIVED_FILE" | sed -n '1s/^[^>]*>//p' || true)
+  if [[ "$TITLE" == "Just a moment..." || "$TITLE" == "Attention Required! | Cloudflare" ]]; then
+    echo "Capture stopped at a challenge page. File retained locally." >&2
+    exit 1
+  fi
   FORMAT="html"
 fi
 

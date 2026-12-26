@@ -52,7 +52,7 @@ fetch_follow_list() {
   echo "[WoT] Fetching owner's follow list..."
   local follows_event=""
   for relay in "${RELAYS_ARRAY[@]}"; do
-    follows_event=$(nak req -k 3 -a "$OWNER_PUBKEY" --limit 1 "$relay" 2>/dev/null | head -1 || true)
+    follows_event=$(timeout 12 nak req -k 3 -a "$OWNER_PUBKEY" --limit 1 "$relay" 2>/dev/null | head -1 || true)
     if [ -n "$follows_event" ]; then
       break
     fi
@@ -193,7 +193,7 @@ echo "[Monitor] Querying mentions since $(date -u -d @"$SINCE_TS" '+%Y-%m-%d %H:
 
 MENTIONS=""
 for relay in "${RELAYS_ARRAY[@]}"; do
-  NEW_MENTIONS=$(nak req -k 1 -t p="$NODE_PUBKEY" --since "$SINCE_TS" --limit 20 "$relay" 2>/dev/null || true)
+  NEW_MENTIONS=$(timeout 12 nak req -k 1 -t p="$NODE_PUBKEY" --since "$SINCE_TS" --limit 20 "$relay" 2>/dev/null || true)
   if [ -n "$NEW_MENTIONS" ]; then
     MENTIONS="$MENTIONS
 $NEW_MENTIONS"
@@ -265,7 +265,7 @@ while IFS= read -r event_json; do
   EXISTING=$(bash "$NAAN_SCRIPT_DIR/lookup-archive.sh" "$TARGET_URL" 2>/dev/null | grep -c '"id"' || true)
   if [ "$EXISTING" -gt 0 ]; then
     echo "[Skip] URL already archived"
-    EXISTING_EVENT=$(nak req -k 4554 -t r="$TARGET_URL" --limit 1 "${RELAYS_ARRAY[0]}" 2>/dev/null | head -1 || true)
+    EXISTING_EVENT=$(timeout 12 nak req -k 4554 -t r="$TARGET_URL" --limit 1 "${RELAYS_ARRAY[0]}" 2>/dev/null | head -1 || true)
     if [ -n "$EXISTING_EVENT" ]; then
       EX_HASH=$(echo "$EXISTING_EVENT" | jq -r '[.tags[] | select(.[0]=="x") | .[1]] | first // "unknown"')
       EX_URL=$(echo "$EXISTING_EVENT" | jq -r '[.tags[] | select(.[0]=="url") | .[1]] | first // ""')
@@ -295,9 +295,10 @@ while IFS= read -r event_json; do
   echo "$ARCHIVE_OUTPUT" | tail -10
 
   RESULT_BLOSSOM=$(echo "$ARCHIVE_OUTPUT" | grep "^Blossom:" | head -1 | sed 's/^Blossom:\s*//' | awk '{print $1}')
+  RESULT_EVENT=$(awk '/^Event:/ {print $2}' <<< "$ARCHIVE_OUTPUT")
   RESULT_SHA=$(echo "$ARCHIVE_OUTPUT" | grep "^SHA-256:" | head -1 | awk '{print $2}')
 
-  REPLY="Archived!\n\n${RESULT_BLOSSOM}\n\nsha256: ${RESULT_SHA}"
+  REPLY="Archived!\n\n${RESULT_BLOSSOM}\n\nsha256: ${RESULT_SHA}\nReceipt: ${RESULT_EVENT}"
   reply_to_note "$EVENT_ID" "$SENDER" "$(echo -e "$REPLY")"
 
   mark_processed "$EVENT_ID"

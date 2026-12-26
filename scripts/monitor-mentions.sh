@@ -82,7 +82,7 @@ fetch_follow_list() {
   echo "[WoT] Fetching Gigi's follow list..."
   local follows_event=""
   for relay in "${RELAYS[@]}"; do
-    follows_event=$(nak req -k 3 -a "$OWNER_PUBKEY" --limit 1 "$relay" 2>/dev/null | head -1 || true)
+    follows_event=$(timeout 12 nak req -k 3 -a "$OWNER_PUBKEY" --limit 1 "$relay" 2>/dev/null | head -1 || true)
     if [ -n "$follows_event" ]; then
       break
     fi
@@ -121,7 +121,7 @@ fetch_followers_list() {
   local all_followers="[]"
   for relay in "${RELAYS[@]}"; do
     local follower_events
-    follower_events=$(nak req -k 3 -t p="$OWNER_PUBKEY" --limit 500 "$relay" 2>/dev/null || true)
+    follower_events=$(timeout 12 nak req -k 3 -t p="$OWNER_PUBKEY" --limit 500 "$relay" 2>/dev/null || true)
     if [ -n "$follower_events" ]; then
       local follower_pubkeys
       follower_pubkeys=$(echo "$follower_events" | jq -r '.pubkey' 2>/dev/null | sort -u | jq -Rs 'split("\n") | map(select(. != ""))')
@@ -148,7 +148,7 @@ _pubkey_follows_owner() {
   local pubkey="$1"
   for relay in "${RELAYS[@]}"; do
     local contact_event
-    contact_event=$(nak req -k 3 -a "$pubkey" --limit 1 "$relay" 2>/dev/null | head -1 || true)
+    contact_event=$(timeout 12 nak req -k 3 -a "$pubkey" --limit 1 "$relay" 2>/dev/null | head -1 || true)
     if [ -n "$contact_event" ]; then
       if echo "$contact_event" | jq -e --arg pk "$OWNER_PUBKEY" '[.tags[] | select(.[0]=="p") | .[1]] | any(. == $pk)' > /dev/null 2>&1; then
         return 0
@@ -344,7 +344,7 @@ echo "[Monitor] Querying mentions since $(date -u -d @"$SINCE_TS" '+%Y-%m-%d %H:
 # Query for kind 1 events tagging NAAN
 MENTIONS=""
 for relay in "${RELAYS[@]}"; do
-  NEW_MENTIONS=$(nak req -k 1 -t p="$NAAN_PUBKEY" --since "$SINCE_TS" --limit 20 "$relay" 2>/dev/null || true)
+  NEW_MENTIONS=$(timeout 12 nak req -k 1 -t p="$NAAN_PUBKEY" --since "$SINCE_TS" --limit 20 "$relay" 2>/dev/null || true)
   if [ -n "$NEW_MENTIONS" ]; then
     MENTIONS="$MENTIONS
 $NEW_MENTIONS"
@@ -434,7 +434,7 @@ while IFS= read -r event_json <&3; do
     echo "[Parent] Fetching parent event: $PARENT_ID"
     PARENT_EVENT=""
     for relay in "${RELAYS[@]}"; do
-      PARENT_EVENT=$(nak req --id "$PARENT_ID" --limit 1 "$relay" 2>/dev/null | head -1 || true)
+      PARENT_EVENT=$(timeout 12 nak req --id "$PARENT_ID" --limit 1 "$relay" 2>/dev/null | head -1 || true)
       if [ -n "$PARENT_EVENT" ]; then
         break
       fi
@@ -472,7 +472,7 @@ while IFS= read -r event_json <&3; do
   if [ "$EXISTING" -gt 0 ]; then
     echo "[Skip] URL already archived ($EXISTING existing archives)"
     # Still reply with the existing archive info
-    EXISTING_EVENT=$(nak req -k 4554 -t r="$TARGET_URL" --limit 1 "${RELAYS[0]}" < /dev/null 2>/dev/null | head -1 || true)
+    EXISTING_EVENT=$(timeout 12 nak req -k 4554 -t r="$TARGET_URL" --limit 1 wss://relay.nostr.net "${RELAYS[@]}" < /dev/null 2>/dev/null | head -1 || true)
     if [ -n "$EXISTING_EVENT" ]; then
       EX_HASH=$(echo "$EXISTING_EVENT" | jq -r '[.tags[] | select(.[0]=="x") | .[1]] | first // "unknown"')
       EX_URL=$(echo "$EXISTING_EVENT" | jq -r '[.tags[] | select(.[0]=="url") | .[1]] | first // ""')
@@ -516,7 +516,7 @@ while IFS= read -r event_json <&3; do
   RESULT_SIZE=$(echo "$ARCHIVE_OUTPUT" | grep "^Size:" | head -1 | sed 's/^Size:\s*//')
 
   # Build reply
-  REPLY="Archived!\n\n${RESULT_BLOSSOM}\n\nsha256: ${RESULT_SHA}"
+  REPLY="Archived!\n\n${RESULT_BLOSSOM}\n\nsha256: ${RESULT_SHA}\nReceipt: ${RESULT_EVENT}"
   if [ -n "$RESULT_SIZE" ]; then
     REPLY="${REPLY}\nSize: ${RESULT_SIZE}"
   fi

@@ -31,7 +31,7 @@ file=${!#}
 sha=$(sha256sum "${file#@}" | cut -d' ' -f1)
 jq -nc --arg sha "$sha" '{sha256:$sha,url:("https://mirror.example/"+$sha)}'
 SH
-echo 'echo "<title>Fixture</title>" > "${!#}"' > "$BOX/single-file"
+echo 'echo "<title>${TITLE:-Fixture}</title>" > "${!#}"' > "$BOX/single-file"
 printf "%s\n" "#!/usr/bin/env bash" 'touch "$3.ots"' > "$BOX/ots"
 chmod +x "$BOX"/{curl,nak,single-file,ots}
 export PATH="$BOX:$PATH"
@@ -40,3 +40,5 @@ jq -es 'map(.kind)==[4554,30041] and all(.[]; [.tags[]|select(.[0]=="url")]|leng
 id=$(head -1 "$BOX/events" | jq -r .id)
 grep -F "Event:    $id" "$BOX/log"
 test -f "$OTS_DIR/$id.ots"
+if TITLE='Just a moment...' bash "$BOX/archive-url.sh" https://fixture.invalid > "$BOX/log"; then exit 1; fi
+test "$(wc -l < "$BOX/events")" -eq 2
