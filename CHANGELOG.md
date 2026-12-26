@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-26
+
+### Added
+
+- Open WACZ archives with plain CDX indexes and ZIPs with an HTML entry page in the timeline. Resolve saved styles, images and fonts locally.
+- Share the current capture using Copy link or the address bar. Links resolve signed event IDs and keep an explicitly selected mirror.
+
+### Fixed
+
+- Find legacy receipts that store the hostname in the r tag and the full URL in the page tag. Check content-addressed mirror hashes when the receipt omits the x tag.
+
 ## [0.12.0] - 2026-12-26
 
 ### Added
