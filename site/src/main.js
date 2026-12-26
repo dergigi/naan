@@ -1,5 +1,5 @@
 import { timeline } from "./timeline.js";
-import { openReader, day } from "./reader.js";
+import { openReader, day, restoreReader } from "./reader.js";
 import { query, relays, variants, identity } from "./archive.js";
 const $ = (s) => document.querySelector(s);
 const input = $("input"),
@@ -103,11 +103,12 @@ function receipt(panel, item) {
     link(files, source, source, "original");
   }
   node(files, "h3", "File mirrors");
-  for (const url of mirrors) {
+  for (const [index, url] of mirrors.entries()) {
     const button = node(files, "button", new URL(url).hostname, "mirror");
     button.title = "View this mirror in the archive timeline";
     // Pin only this capture to the selected mirror, including retries.
-    button.onclick = () => open({ ...item, mirrors: [url] });
+    button.onclick = () =>
+      open({ ...item, mirrors: [url], mirrorIndex: index });
   }
   const ids = node(panel, "section", "", "proof");
   const heading = node(ids, "h3", "Nostr receipt");
@@ -177,7 +178,7 @@ function render() {
     .filter(
       (i) =>
         (filter === "all" || i.video === (filter === "videos")) &&
-        [i.title, i.source, i.hash, i.e.pubkey].some((v) =>
+        [i.title, i.source, i.hash, i.e.id, i.e.pubkey].some((v) =>
           v?.toLowerCase().includes(text),
         ),
     )
@@ -308,3 +309,5 @@ $("#more").onclick = () => {
   render();
 };
 fetchIndex();
+
+restoreReader();

@@ -75,15 +75,21 @@ export function parse(e) {
     requester: e.tags.find((t) => t[0] === "p" && t[3] === "requester")?.[1],
   };
 }
-export function query(url, receive, complete) {
+export function query(url, receive, complete, eventId) {
   const urls = variants(url);
-  const filters = urls.length
-    ? [{ kinds, "#r": urls, limit: 150 }]
-    : [
-        { kinds: [4554], limit: 200 },
-        { kinds: [30041], "#t": ["web-archive"], limit: 100 },
-        { kinds: [34235, 34236], limit: 40 },
-      ];
+  const filters = eventId
+    ? [{ ids: [eventId] }]
+    : urls.length
+      ? [
+          { kinds, "#r": urls, limit: 150 },
+          // Older archivers put the hostname in r and the full URL in page.
+          { kinds: [4554], "#r": [new URL(urls[0]).hostname], limit: 150 },
+        ]
+      : [
+          { kinds: [4554], limit: 200 },
+          { kinds: [30041], "#t": ["web-archive"], limit: 100 },
+          { kinds: [34235, 34236], limit: 40 },
+        ];
   const cancel = relays.map((host) => {
     const socket = new WebSocket("wss://" + host);
     let done = false,
@@ -109,6 +115,7 @@ export function query(url, receive, complete) {
         if (
           type !== "EVENT" ||
           ++count > 400 ||
+          (eventId && e.id !== eventId) ||
           !kinds.includes(e.kind) ||
           !verifyEvent(e)
         )

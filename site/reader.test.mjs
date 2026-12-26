@@ -99,8 +99,10 @@ try {
       .getByText("Archive test " + i)
       .waitFor();
   await check(3);
+  assert.equal(new URL(p.url()).hash, "#archive/" + events[2].id);
   await p.click("#newer");
   await check(4);
+  assert.equal(new URL(p.url()).hash, "#archive/" + events[3].id);
   await p.click("#older");
   await check(3);
   await p.click("#newer");
@@ -156,6 +158,8 @@ try {
   await p.click("#newer");
   await check(4);
   assert.match(await p.locator("#verification").innerText(), /mirror\.invalid/);
+  const share = p.url();
+  assert.equal(new URL(share).hash, "#archive/" + events[3].id + "/mirror/2");
   await p.click("#back");
   assert(await row.locator(".receipt").isVisible());
   assert.equal(downloads, 0);
@@ -211,7 +215,19 @@ try {
   assert.equal(await p.locator("video").count(), 0);
   assert.equal(downloads, 0);
   assert.equal(p.context().pages().length, 1);
-  console.log("all mirror, version, back and isolation checks passed");
+  await p.goto("about:blank");
+  await p.goto(share);
+  await check(4);
+  assert.match(await p.locator("#verification").innerText(), /mirror\.invalid/);
+  await p.click("#back");
+  await p.waitForURL((u) => !u.hash);
+  await p.goto(share.replace(events[3].id, "0".repeat(64)));
+  await p.waitForSelector("#retry");
+  assert.equal(await p.locator("iframe").count(), 0);
+  assert.equal(downloads, 0);
+  console.log(
+    "mirror, version, back, playback, isolation and direct link checks passed",
+  );
 } finally {
   await b.close();
 }

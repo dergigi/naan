@@ -34,7 +34,27 @@ $("#show-tools").onclick = () => {
   compact(false);
   select.focus({ preventScroll: true });
 };
+let copyTimer;
+const copy = $("#copy-link");
+copy.onclick = async () => {
+  const url = location.href;
+  try {
+    await navigator.clipboard.writeText(url);
+    clearTimeout(copyTimer);
+    copy.textContent = "Copied";
+    copyTimer = setTimeout(() => (copy.textContent = "Copy link"), 1700);
+  } catch {
+    window.prompt("Copy link to this capture", url);
+  }
+};
+
 function show(item) {
+  const mirror =
+    item.mirrorIndex === undefined ? "" : "/mirror/" + (item.mirrorIndex + 1);
+  history.replaceState(history.state, "", "#archive/" + item.e.id + mirror);
+  copy.textContent = "Copy link";
+  dialog.classList.remove("resolving");
+
   compact(false);
   $("#show-tools span").textContent =
     day(item.date) + " · " + stamp(item.date) + " UTC";
@@ -177,8 +197,10 @@ export function openReader(item, known) {
             : "");
   }
   update();
-  dialog.showModal();
-  history.pushState({ reader: true }, "");
+  if (!dialog.open) {
+    dialog.showModal();
+    history.pushState({ reader: true }, "");
+  }
   show(item);
   if (!item.source) return;
   cancel = query(item.source, add, (_, success) => {
@@ -193,14 +215,64 @@ export function openReader(item, known) {
 $("#older").onclick = () => show(ordered[ordered.indexOf(selected) - 1]);
 $("#newer").onclick = () => show(ordered[ordered.indexOf(selected) + 1]);
 select.onchange = () => show(ordered[select.value]);
-$("#retry").onclick = () => show(selected);
+let resolving = false;
+$("#retry").onclick = () => (resolving ? restoreReader() : show(selected));
 $("#back").onclick = () => dialog.close();
-window.addEventListener("popstate", () => {
-  if (dialog.open) dialog.close();
-});
-dialog.onclose = () => {
+
+function stop() {
   abort?.abort();
   cancel?.();
   dialog.querySelector("iframe, video")?.remove();
+}
+
+export function restoreReader() {
+  const match = /^#archive\/([0-9a-f]{64})(?:\/mirror\/([1-9]\d{0,4}))?$/i.exec(
+    location.hash,
+  );
+  if (!match) {
+    if (dialog.open) dialog.close();
+    return;
+  }
+  stop();
+  resolving = true;
+  compact(false);
+  dialog.classList.add("resolving");
+  if (!dialog.open) dialog.showModal();
+  $("#loading").hidden = false;
+  $("#loading p").textContent = "Finding the signed archive receipt…";
+  $("#retry").hidden = true;
+  const id = match[1].toLowerCase();
+  let finished = 0;
+  function fail(message) {
+    $("#loading p").textContent = message;
+    $("#retry").hidden = false;
+  }
+  cancel = query(
+    "",
+    (item) => {
+      cancel();
+      if (match[2]) {
+        const index = Number(match[2]) - 1;
+        if (!item.mirrors[index])
+          return fail("This receipt does not list that mirror.");
+        item = { ...item, mirrorIndex: index, mirrors: [item.mirrors[index]] };
+      }
+      resolving = false;
+      openReader(item, []);
+    },
+    () => {
+      if (++finished === relays.length)
+        fail("Could not find this capture on the available relays.");
+    },
+    id,
+  );
+}
+window.addEventListener("popstate", restoreReader);
+dialog.onclose = () => {
+  if (dialog.open) return;
+  stop();
+  resolving = false;
   if (history.state?.reader) history.back();
+  else if (location.hash.startsWith("#archive/"))
+    history.replaceState(null, "", location.pathname + location.search);
 };

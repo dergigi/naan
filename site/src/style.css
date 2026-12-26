@@ -963,3 +963,21 @@ iframe {
 #reader.compact #video-title {
   display: none;
 }
+#copy-link {
+  min-height: 44px;
+  min-width: 78px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--blue);
+}
+#reader.compact #copy-link,
+#reader.resolving .tool-tray,
+#reader.resolving .address > :not(#back) {
+  display: none;
+}
+@media (max-width: 720px) {
+  #copy-link {
+    min-width: 66px;
+    font-size: 13px;
+  }
+}
