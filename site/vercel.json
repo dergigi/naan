@@ -1,0 +1,17 @@
+{
+  "rewrites": [
+    {
+      "source": "/archive/:id/mirror/:mirror",
+      "destination": "/api/archive?id=:id&mirror=:mirror"
+    },
+    { "source": "/archive/:id", "destination": "/api/archive?id=:id" },
+    { "source": "/preview/:id.png", "destination": "/api/card?id=:id" }
+  ],
+  "functions": {
+    "api/archive.js": { "includeFiles": "dist/index.html" },
+    "api/card.js": {
+      "includeFiles": "{public/naan*,node_modules/@sparticuz/chromium/bin/**}",
+      "maxDuration": 30
+    }
+  }
+}

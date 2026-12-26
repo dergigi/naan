@@ -312,9 +312,10 @@ const initialTitle = location.pathname.startsWith("/archive/")
   ? "NAAN — Nostr Agentic Archiving Node | Archive Search"
   : document.title;
 export function restoreReader() {
-  const match = /^\/archive\/([0-9a-f]{64})(?:\/mirror\/([1-9]\d{0,4}))?$/i.exec(
-    location.pathname,
-  );
+  const match =
+    /^\/archive\/([0-9a-f]{64})(?:\/mirror\/([1-9]\d{0,4}))?$/i.exec(
+      location.pathname,
+    );
   if (!match) {
     if (dialog.open) dialog.close();
     return;

@@ -128,14 +128,19 @@ async function read(response) {
   return bytes;
 }
 
-export async function retrieve({ hash, mirrors, source }, signal, progress) {
+export async function retrieve(
+  { hash, mirrors, source },
+  signal,
+  progress,
+  request = fetch,
+) {
   let problem = "No accessible HTTPS mirror";
   for (const [index, url] of mirrors.entries()) {
     signal.throwIfAborted();
     if (new URL(url).protocol !== "https:") continue;
     progress(index + 1);
     try {
-      const response = await fetch(url, {
+      const response = await request(url, {
         credentials: "omit",
         referrerPolicy: "no-referrer",
         signal: AbortSignal.any([signal, AbortSignal.timeout(14000)]),
