@@ -1,4 +1,6 @@
-import { query, relays, variants } from "./archive.js";
+import { timeline } from "./timeline.js";
+import { openReader, day } from "./reader.js";
+import { query, relays, variants, identity } from "./archive.js";
 const $ = (s) => document.querySelector(s);
 const input = $("input"),
   month = $("select"),
@@ -13,10 +15,7 @@ const feed = new Map(),
   historyItems = new Map();
 const items = () => (lookup ? historyItems : feed);
 function add(map, item) {
-  const key =
-    item.hash && item.source
-      ? [item.e.pubkey, item.hash, item.source, +item.date].join("|")
-      : item.e.id;
+  const key = identity(item);
   if (!map.has(key) || item.e.kind === 4554) map.set(key, item);
 }
 function fetchIndex(url = "") {
@@ -68,23 +67,20 @@ function link(parent, url, text, cls) {
 }
 const challenge = (title) =>
   /^Just a moment\.\.\.|^Attention Required!/i.test(title);
+function open(item) {
+  openReader(item, [...feed.values(), ...historyItems.values()]);
+}
 function card(item) {
   const { e, source, title, mirrors, date, hash, size, requester } = item;
   const row = node(list, "article", "");
-  const time = node(
-    row,
-    "time",
-    date.toLocaleDateString("en-GB", {
-      timeZone: "UTC",
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    }),
-  );
+  const time = node(row, "time", day(date));
   time.dateTime = date.toISOString();
+  node(time, "small", date.toISOString().slice(11, 19) + " UTC");
   const body = node(row, "div", "");
+  const heading = node(body, "h2", "");
+  if (item.video) link(heading, mirrors[0], title);
+  else node(heading, "button", title).onclick = () => open(item);
   if (source) link(body, source, new URL(source).hostname + " ↗", "source");
-  node(body, "h2", title);
   if (challenge(title))
     node(body, "p", "This capture may contain a challenge page.");
   const details = node(body, "details", "");
@@ -109,7 +105,8 @@ function card(item) {
     "SHA-256": hash,
   }))
     if (value) node(details, "p", label + " " + value);
-  link(row, mirrors[0], item.video ? "Open video ↗" : "Open copy ↗", "open");
+  if (item.video) link(row, mirrors[0], "Open video ↗", "open");
+  else node(row, "button", "Open archive", "open").onclick = () => open(item);
 }
 function render() {
   const text = lookup ? "" : input.value.trim().toLowerCase();
@@ -136,11 +133,13 @@ function render() {
       ),
     );
   month.value = selected;
-  if (month.value) rows = rows.filter((i) => i.day.startsWith(month.value));
+
   const blocked = rows.filter((i) => challenge(i.title)).length;
   $("#blocked").hidden = !blocked;
   $("#blocked span").textContent = blocked;
   if (!$("#include").checked) rows = rows.filter((i) => !challenge(i.title));
+  timeline(rows, lookup, month, open);
+  if (month.value) rows = rows.filter((i) => i.day.startsWith(month.value));
   const statuses = [...state.values()],
     waiting = statuses.includes("waiting"),
     ok = statuses.filter((s) => s === "complete").length;
@@ -162,9 +161,8 @@ function render() {
       : !ok
         ? "No relay completed the query. Check your connection and retry."
         : ok + " of " + relays.length + " relays responded.") +
-    (rows.length ? " Latest shown " + rows[0].day + "." : "") +
-    (ok < relays.length && rows.length
-      ? " Results may be incomplete or from a previous check."
+    (!waiting && ok && ok < relays.length
+      ? " Coverage may be incomplete."
       : "");
   const opened = new Set(
     [...list.querySelectorAll("details[open]")].map((d) => d.dataset.id),
@@ -226,6 +224,8 @@ $("form").onsubmit = (e) => {
   } else render();
 };
 input.addEventListener("input", () => input.setCustomValidity(""));
+$("#about").onclick = () => $("#info").showModal();
+$(".close").onclick = () => $("#info").close();
 $("#include").onchange = render;
 $("#refresh").onclick = () => fetchIndex(lookup);
 month.onchange = () => {

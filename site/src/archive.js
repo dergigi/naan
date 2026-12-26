@@ -123,3 +123,10 @@ export function query(url, receive, complete) {
   });
   return () => cancel.forEach((close) => close());
 }
+
+// A kind 30041 announcement and its kind 4554 receipt describe one capture.
+export function identity(item) {
+  return item.hash && item.source
+    ? [item.e.pubkey, item.hash, item.source, +item.date].join("|")
+    : item.e.id;
+}

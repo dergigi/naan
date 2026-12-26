@@ -2,69 +2,136 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
-    <title>NAAN — Nostr Archive Index</title>
+    <title>NAAN — Nostr Web Archive</title>
     <link rel="icon" type="image/svg+xml" href="/naan.svg" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <header>
-      <div class="wrap">
-        <nav>
-          <a class="brand" href="./"><img src="/naan.svg" width="46" height="46" alt="">NAAN</a
-          ><a href="https://github.com/dergigi/naan">GitHub ↗</a>
-        </nav>
-        <h1>Nostr Archive Index</h1>
-        <form>
-          <input
-            aria-label="Search by title or URL"
-            type="search"
-            placeholder="Title, domain or full URL"
-            autocomplete="off"
-            maxlength="2048"
-          /><button>Search</button>
-        </form>
-        <p>
-          Filter recent results as you type. Submit a URL to search relays for
-          snapshots.
-        </p>
+      <nav class="wrap">
+        <a class="brand" href="./"
+          ><img src="/naan.svg" width="56" height="56" alt="" />NAAN</a
+        ><span>Nostr Web Archive</span> <button id="about">How it works</button
+        ><a href="https://github.com/dergigi/naan">GitHub ↗</a>
+      </nav>
+    </header>
+    <main class="wrap">
+      <form role="search">
+        <svg
+          width="23"
+          height="23"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <circle cx="10" cy="10" r="7" />
+          <path d="m15 15 7 7" />
+        </svg>
+        <input
+          aria-label="Search by title or URL"
+          type="search"
+          placeholder="Enter a URL or search by title"
+          autocomplete="off"
+          maxlength="2048"
+        />
+        <button>Browse history</button>
+      </form>
+      <section id="history" hidden aria-label="Archive activity">
+        <div class="range">
+          <h1 id="period"></h1>
+          <button id="clear" hidden>Clear dates ×</button>
+        </div>
+        <div id="chart"></div>
+        <div id="dates"></div>
+      </section>
+      <section class="bar">
         <div id="tabs">
           <button value="pages" aria-pressed="true">Pages</button
           ><button value="videos">Videos</button
           ><button value="all">All</button>
         </div>
-      </div>
-    </header>
-    <main class="wrap">
-      <section class="bar">
-        <strong id="count"></strong
-        ><select aria-label="Month"></select
-        ><button id="refresh">Refresh</button>
+        <select aria-label="Month"></select>
+        <button
+          id="refresh"
+          aria-label="Refresh archive"
+          title="Refresh archive"
+        >
+          ↻
+        </button>
       </section>
-      <div id="status" role="status">Connecting to Nostr relays…</div>
+      <div class="stats">
+        <strong id="count"></strong
+        ><span id="status" role="status">Connecting to Nostr relays…</span>
+      </div>
       <label id="blocked" hidden
         ><input type="checkbox" id="include" /> Include possible challenge pages
         (<span></span>)</label
       >
       <div id="list"></div>
       <button id="more" hidden>Show more</button>
-      <details id="info">
-        <summary>About these results</summary>
-        <p>
-          NAAN reads signed archive receipts and video posts from public Nostr
-          relays. Coverage varies by relay. Dates use UTC. A signature
-          identifies the publisher. It doesn’t guarantee a file is safe or still
-          online.
-        </p>
-        <p>
-          Search sends submitted URLs to the relays below. Leave out private
-          links. If a copy fails, try another mirror under its receipt.
-        </p>
-        <div id="health"></div>
-      </details>
-      <footer>NAAN v0.9.0</footer>
+      <footer>NAAN v0.10.0</footer>
     </main>
+    <dialog id="info" aria-label="How it works">
+      <button class="close" aria-label="Close">×</button>
+      <h2>How it works</h2>
+      <p>
+        Type a title to filter recent captures. Submit a public URL to look up
+        its history on Nostr. Leave out private links.
+      </p>
+      <p>
+        Select a month on the graph to narrow the results. Open an archive and
+        choose a capture time to see that version. All dates use UTC.
+      </p>
+      <p>
+        NAAN checks signed receipts from public relays and loads saved HTML from
+        Blossom. Scripts, forms and live resources are disabled in the reader,
+        so interactive elements and some images may be missing.
+      </p>
+      <p>
+        Each receipt lists the file mirrors. Those links may download a file. A
+        signature identifies the publisher but does not guarantee that a file is
+        safe.
+      </p>
+      <h3>Relay status</h3>
+      <div id="health"></div>
+    </dialog>
+    <dialog id="reader" aria-label="Archive reader">
+      <div class="toolbar">
+        <div class="address">
+          <button id="back">← Results</button
+          ><img src="/naan.svg" width="34" height="34" alt="NAAN" /><a
+            id="original"
+            rel="noopener noreferrer"
+            target="_blank"
+          ></a>
+        </div>
+        <div class="controls">
+          <div id="versions" aria-label="Capture timeline"></div>
+          <div class="step">
+            <button id="older" aria-label="Previous capture">‹</button
+            ><select id="chosen" aria-label="Capture date and time"></select
+            ><button id="newer" aria-label="Next capture">›</button>
+          </div>
+        </div>
+        <div class="caption">
+          <span id="total"></span><span id="verification"></span>
+        </div>
+      </div>
+      <div id="loading" role="status">
+        <p></p>
+        <button id="retry" hidden>Try again</button>
+      </div>
+      <iframe
+        hidden
+        title="Archived page"
+        sandbox=""
+        referrerpolicy="no-referrer"
+      ></iframe>
+    </dialog>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
