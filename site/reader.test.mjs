@@ -102,6 +102,19 @@ try {
   await p.press("input[type=search]", "Enter");
   await p.click('button[value="pages"]');
   await p.waitForSelector("#dates button");
+  await p.click("#about");
+  await p.locator("#info summary").first().click();
+  assert.match(
+    await p.locator("#info details[open]").innerText(),
+    /three copies/,
+  );
+  await p.click("#inspect");
+  const example = p.locator(".receipt-toggle:focus");
+  assert.equal(await example.getAttribute("aria-expanded"), "true");
+  await example.click();
+  await p.click("#about");
+  await p.keyboard.press("Escape");
+  assert(await p.locator("#info").isHidden());
   await p.waitForSelector("#calendar .multiple");
   await p.locator("#calendar .multiple").click();
   const check = async (i) =>

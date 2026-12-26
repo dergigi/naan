@@ -119,7 +119,7 @@
       >
       <div id="list"></div>
       <button id="more" hidden>Show more</button>
-      <footer>NAAN v0.16.2</footer>
+      <footer>NAAN v0.17.0</footer>
     </main>
     <dialog id="info" aria-labelledby="info-title">
       <div class="info-heading">
@@ -129,35 +129,34 @@
       </div>
       <div class="info-body">
         <p class="intro">
-          NAAN is a decentralized web archive. Anyone can run an archiving agent
-          and contribute to the same public index. This site is one way to read
-          it.
+          Imagine an article disappears tomorrow. You can still read it if
+          someone saved a copy today. NAAN lets anyone run an archiving agent
+          and share what they save, without relying on a single library.
         </p>
         <ol class="pipeline">
           <li>
             <h3>An agent saves a page</h3>
-            A NAAN node can watch for a 📚 reaction to a public URL on Nostr. It
-            opens the link in a browser and saves the page, including the images
-            and styles it can load. For a video, it saves the media file.
+            A 📚 reaction to a URL on Nostr can ask an agent to archive it. The
+            agent opens the page in a browser and saves the text, images and
+            styles it can load. For a video, it saves the media file.
           </li>
           <li>
-            <h3>Blossom stores the copies</h3>
-            The agent calculates a fingerprint of the file, called a SHA-256
-            hash. It sends the file to several independent storage servers
-            called Blossom servers. Each copy has the same fingerprint.
+            <h3>Blossom servers store the file</h3>
+            The agent calculates a digital fingerprint of the file, called a
+            SHA-256 hash. It uploads identical copies to independent storage
+            servers. Each server holding a copy is a mirror.
           </li>
           <li>
-            <h3>Nostr carries the receipt</h3>
-            The agent signs a public record of the original URL, capture time,
-            fingerprint and locations of the copies. Nostr relays pass this
-            receipt along so other people can find the file.
+            <h3>Nostr relays share the receipt</h3>
+            The agent signs a receipt listing the original URL, capture time,
+            fingerprint and mirror addresses. It publishes the receipt on Nostr
+            relays, public servers that other browsers and apps can query.
           </li>
           <li>
-            <h3>Your browser puts the history together</h3>
-            Search for a URL and your browser asks relays for matching receipts,
-            checks their signatures and sorts them by date. Open a page and it
-            downloads a copy from a mirror, then checks the fingerprint when
-            available.
+            <h3>Your browser rebuilds the timeline</h3>
+            Your browser finds receipts for the URL, checks their signatures and
+            sorts them by date. Pick a capture and it fetches the page from a
+            mirror, checking the fingerprint when available.
           </li>
         </ol>
         <div id="example" hidden>
@@ -168,10 +167,23 @@
           <button id="inspect">Inspect receipt →</button>
         </div>
         <details>
-          <summary>What happens if the original disappears?</summary>
+          <summary>Why are there multiple copies and dates?</summary>
+          <p>
+            If three mirrors store Monday’s article, that’s one capture with
+            three copies. If someone saves an updated article on Friday, the
+            timeline shows a second capture. Switch dates to compare versions or
+            switch mirrors to retrieve the same file.
+          </p>
+        </details>
+        <details>
+          <summary>
+            What if the original site or this viewer goes offline?
+          </summary>
           <p>
             You can still read a saved page if a relay has its receipt and a
-            mirror still has the file. If one mirror fails, try another under
+            mirror still has the file. Another viewer can use those same public
+            receipts and files if this site goes offline. If one mirror fails,
+            try another under
             <strong>Receipt</strong>. If all copies disappear, the receipt alone
             can’t recreate the page.
           </p>
@@ -202,7 +214,7 @@
             In a compatible Nostr client, a 📚 reaction to the URL itself (kind
             17) can request a capture. Each node decides which requests to
             process. You can also
-            <a href="https://github.com/dergigi/naan#how-it-works"
+            <a href="https://github.com/dergigi/naan#openclaw-skill"
               >run your own node</a
             >.
           </p>

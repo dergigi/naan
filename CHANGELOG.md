@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-26
+
+### Added
+
+- Follow a page from an archive request to a verified copy in “How NAAN works”. Inspect a real receipt from the current results and see how mirrors, captures and signatures differ.
+
 ## [0.16.2] - 2026-12-26
 
 ### Fixed
