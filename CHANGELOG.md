@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.3] - 2026-12-26
+
+### Fixed
+
+- Provide a page description, canonical URL, Open Graph metadata and X large image card in the initial HTML. The homepage and archive links share a branded 1200 × 630 preview.
+
 ## [0.14.2] - 2026-12-26
 
 ### Changed
