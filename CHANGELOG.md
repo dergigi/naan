@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-26
+
+### Added
+
+- Copy full receipt identifiers or expand them for inspection.
+- Collapse the reader toolbar while scrolling down. Scroll up or tap the capture date to restore the controls.
+
+### Changed
+
+- Keep the capture date and archive action above receipt details. Separate file mirrors from Nostr identifiers and preserve open receipts as results arrive.
+- Use an arrow for mobile Back navigation and hide redundant timeline controls for a single capture.
+
 ## [0.10.0] - 2026-12-26
 
 ### Added
