@@ -143,15 +143,9 @@ Every NAAN node can deploy its own browseable archive index as an nsite:
 bash scripts/deploy-nsite.sh
 ```
 
-This clones the NAAN site from GitHub, builds it, and deploys it to Blossom servers and Nostr relays using the node's own nsec. The site is then accessible at `https://<your-npub>.nsite.lol/`.
+On first use this builds a static viewer and prints the directory for `nsyte init`. Configure a dedicated site signer there. Rerunning the script publishes the viewer with that signer. It does not read the node’s nsec. Set `NAAN_ORIGIN` to the public gateway origin for absolute social image links.
 
-To pull the latest site code and redeploy:
-
-```bash
-bash scripts/deploy-nsite.sh --update
-```
-
-Requires: `git`, `node`, `npm`, `nsyte`
+To update and republish, run `bash scripts/deploy-nsite.sh --update`. Requires Git, Node.js 24+, npm and nsyte.
 
 ## Periodic Tasks
 
