@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-26
+
+### Changed
+
+- Show Font Awesome link and check icons in the reader with a fixed tap target and screen reader feedback.
+
 ## [0.13.0] - 2026-12-26
 
 ### Added
