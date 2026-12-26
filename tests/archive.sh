@@ -6,7 +6,8 @@ trap 'rm -rf "$BOX"' EXIT
 export REAL_NAK=$(command -v nak)
 export ARCHIVE_DIR="$BOX/archive" OTS_DIR="$BOX/proofs" NSEC_FILE="$BOX/key"
 openssl rand -hex 32 > "$NSEC_FILE"
-cp scripts/{archive-url,blossom-upload,ots-stamp}.sh "$BOX"
+cmp scripts/reject-consent.js naan-archiver/scripts/reject-consent.js
+cp scripts/reject-consent.js scripts/{archive-url,blossom-upload,ots-stamp}.sh "$BOX"
 sed -i.bak '/^export PATH=/d' "$BOX"/*.sh
 cat > "$BOX/nak" <<'SH'
 #!/usr/bin/env bash
@@ -33,7 +34,11 @@ file=${!#}
 sha=$(sha256sum "${file#@}" | cut -d' ' -f1)
 jq -nc --arg sha "$sha" '{sha256:$sha,url:("https://mirror.example/"+$sha)}'
 SH
-echo 'echo "<title>${TITLE:-Fixture}</title>" > "${!#}"' > "$BOX/single-file"
+cat > "$BOX/single-file" <<'SH'
+#!/usr/bin/env bash
+[[ $1 == --browser-script && $2 == "$BOX/reject-consent.js" && -s $2 ]] || exit 1
+echo "<title>${TITLE:-Fixture}</title>" > "${!#}"
+SH
 printf "%s\n" "#!/usr/bin/env bash" 'touch "$3.ots"' > "$BOX/ots"
 chmod +x "$BOX"/{curl,nak,single-file,ots}
 export PATH="$BOX:$PATH"

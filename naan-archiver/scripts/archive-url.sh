@@ -71,6 +71,7 @@ else
   ARCHIVED_FILE="${ARCHIVE_DIR}/${SAFE_NAME}_${TIMESTAMP}.html"
   echo "[1/4] Saving web page with SingleFile (headless Chrome)..."
   single-file \
+    --browser-script "$NAAN_SCRIPT_DIR/reject-consent.js" \
     --browser-executable-path "$CHROME_PATH" \
     --browser-arg "--no-sandbox" \
     --browser-wait-until "networkIdle" \

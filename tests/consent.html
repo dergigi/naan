@@ -1,0 +1,23 @@
+<!doctype html>
+<title>Waiting</title>
+<body>
+<button>Reject all</button>
+<div id="onetrust-banner-sdk">
+  <button>Accept all</button>
+  <button hidden>Reject all</button>
+  <button aria-label="Accept all">Reject all</button>
+  <form><button>Reject all</button></form>
+</div>
+<script>
+  document.addEventListener("click", event => {
+    event.preventDefault();
+    document.title = event.target.id === "decline" && document.title === "Waiting"
+      ? "Declined optional cookies" : "Unexpected click";
+  });
+  setTimeout(() => {
+    const button = document.createElement("button");
+    button.id = "decline";
+    button.textContent = "Reject all cookies";
+    document.querySelector("#onetrust-banner-sdk").append(button);
+  }, 150);
+</script>
