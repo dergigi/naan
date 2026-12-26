@@ -4,6 +4,14 @@ A decentralized Internet Archive built on Nostr + Blossom. No single point of fa
 
 NAAN nodes are agents that download, archive, and re-upload web content to [Blossom](https://github.com/hzrd149/blossom) servers, then publish archive receipts as [kind 4554](https://github.com/fiatjaf/nostr-web-archiver) events on Nostr relays — creating a queryable, decentralized index of preserved content.
 
+## Search and operations
+
+[Open the index](https://naan.dergigi.com). Typing filters recent results locally. Submitting a URL sends HTTP and HTTPS variants to public relays. Select a receipt to see other copies and the publisher. A signed hash can be compared with the SHA-256 of a downloaded file. Archive availability depends on the mirrors.
+
+The Vercel project builds from `site/` on master. Run `npm ci && npm test && npm run build` there. Run `bash tests/archive.sh` from the repository root for offline capture and publishing fixtures with disposable keys and local command substitutes.
+
+The production archiver runs separately. Deploy `scripts/` together on the worker, keeping its key file, cookies, state directories and archives in place. Check Bash 4+, GNU utilities including timeout, curl, jq, Chromium, SingleFile and a nak version supporting NOSTR_SECRET_KEY. Check scheduler logs for both mention and reaction jobs. The default reaction window is 30 minutes. Use a separate STATE_DIR and --dry-run for historical inspection. Review missed requests before any backfill. The Vercel build neither updates the worker nor signs nsite deployments.
+
 ## How It Works
 
 ```

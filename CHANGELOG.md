@@ -2,10 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.9.0] - 2026-12-26
 
 ### Added
 
@@ -19,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Read both 4554 and 30041 archives, budget video results separately, and ignore stale search responses. Distinguish incomplete requests from empty results.
 - Retain recognized challenge captures locally without publishing. Flag existing challenge pages and include receipt IDs in mention replies.
-
+- Distinguish monitor outages from empty queries and preserve the primary receipt when the secondary announcement fails.
 - Isolate captures and skip failed or mismatched Blossom uploads. Keep signing keys out of nak arguments and stamp the exact signed receipt sent to relays.
 - Include relay.nostr.net for archive publication and lookup. Report nsite deployment and timestamp failures.
 

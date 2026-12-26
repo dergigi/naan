@@ -1,6 +1,6 @@
 {
   "name": "site",
-  "version": "1.0.0",
+  "version": "0.9.0",
   "description": "",
   "main": "index.js",
   "scripts": {
@@ -16,5 +16,6 @@
     "nostr-tools": "^2.23.3",
     "vite": "^8.1.7"
   },
-  "type": "module"
+  "type": "module",
+  "private": true
 }
