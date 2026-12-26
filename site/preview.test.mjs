@@ -117,8 +117,7 @@ test("video cards only use hash-matched posters from the receipt", async (t) => 
   assert.equal(await videoPoster(video), undefined);
 });
 
-import { receipt } from "./server/receipt.js";
-import { relays } from "./src/archive.js";
+import { receipt, receiptRelays } from "./server/receipt.js";
 import { finalizeEvent, generateSecretKey } from "nostr-tools/pure";
 
 test("a relay outage retries only the failed lookup and accepts a signed receipt", async (t) => {
@@ -144,7 +143,7 @@ test("a relay outage retries only the failed lookup and accepts a signed receipt
       const host = new URL(url).hostname;
       attempts[host] = (attempts[host] ?? 0) + 1;
       queueMicrotask(() => {
-        if (host === relays[0]) {
+        if (host === receiptRelays[0]) {
           if (attempts[host] === 1) return this.onerror();
           return this.onmessage({
             data: JSON.stringify(["EVENT", "archive", event]),
@@ -158,7 +157,7 @@ test("a relay outage retries only the failed lookup and accepts a signed receipt
   assert.equal((await receipt(event.id)).source, "https://example.org");
   assert.equal((await receipt(event.id)).e.id, event.id);
   assert.deepEqual(
-    relays.map((host) => attempts[host]),
-    [2, 1, 1, 1],
+    receiptRelays.map((host) => attempts[host]),
+    [2, 1, 1, 1, 1],
   );
 });

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.2] - 2026-12-26
+
+### Fixed
+
+- Look up public capture IDs on relay.ditto.pub as well to cover receipts unavailable on the other relays.
+
 ## [0.16.1] - 2026-12-26
 
 ### Fixed

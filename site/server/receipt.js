@@ -2,6 +2,10 @@ import { getCache } from "@vercel/functions";
 import { verifyEvent } from "nostr-tools/pure";
 import { parse, query, relays } from "../src/archive.js";
 
+// Additional public receipt coverage for direct links only. Keep search
+// terms and source URLs on the viewer's original relay list.
+export const receiptRelays = [...relays, "relay.ditto.pub"];
+
 export function validId(id) {
   return typeof id === "string" && /^[a-f0-9]{64}$/i.test(id);
 }
@@ -33,7 +37,7 @@ export async function receipt(id) {
 function lookup(id) {
   return new Promise((resolve) => {
     const stops = [];
-    let pending = relays.length;
+    let pending = receiptRelays.length;
     const finish = (item) => {
       for (const stop of stops) stop();
       resolve(item);
@@ -60,7 +64,7 @@ function lookup(id) {
       );
       stops.push(cancel);
     }
-    for (const host of relays) find(host, 0);
+    for (const host of receiptRelays) find(host, 0);
   });
 }
 
