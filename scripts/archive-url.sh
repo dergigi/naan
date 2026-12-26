@@ -19,11 +19,11 @@ set -euo pipefail
 export PATH="/data/.npm-global/bin:$PATH"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ARCHIVE_DIR="/data/.openclaw/agents/naan/workspace/archives"
+ARCHIVE_DIR="${ARCHIVE_DIR:-/data/.openclaw/agents/naan/workspace/archives}"
 NSEC_FILE="${NSEC_FILE:-/data/.openclaw/agents/naan/workspace/.nostr-nsec.key}"
 BLOSSOM_SERVERS=("https://blossom.primal.net" "https://cdn.hzrd149.com" "https://blossom.sovereignengineering.io" "https://haven.dergigi.com" "https://relay.dergigi.com")
 # Default relay list (overridden by NIP-65 discovery if available)
-RELAYS=("wss://relay.damus.io" "wss://relay.primal.net" "wss://nos.lol")
+RELAYS=("wss://relay.nostr.net" "wss://relay.damus.io" "wss://relay.primal.net" "wss://nos.lol")
 NAAN_PUBKEY="d1ee2f8ee60e7b2496176963e9f710ca476c456f5f9be2bbe3b4f1e6c62052ff"
 
 # Try NIP-65 outbox relay discovery for publishing
@@ -84,6 +84,7 @@ if [[ "$URL" =~ (youtube\.com|youtu\.be|vimeo\.com|twitter\.com/.*/video|x\.com/
 fi
 
 mkdir -p "$ARCHIVE_DIR"
+ARCHIVE_DIR=$(mktemp -d "$ARCHIVE_DIR/capture.XXXXXXXX")
 TIMESTAMP=$(date +%s)
 SAFE_NAME=$(echo "$URL" | sed 's|https\?://||;s|[^a-zA-Z0-9]|_|g' | head -c 80)
 
@@ -143,7 +144,7 @@ if [ ! -f "$ARCHIVED_FILE" ] || [ ! -s "$ARCHIVED_FILE" ]; then
 fi
 
 SHA256=$(sha256sum "$ARCHIVED_FILE" | awk '{print $1}')
-FILESIZE=$(stat -c%s "$ARCHIVED_FILE")
+FILESIZE=$(wc -c < "$ARCHIVED_FILE" | tr -d " ")
 MIMETYPE=$(file --mime-type -b "$ARCHIVED_FILE")
 
 echo ""
@@ -166,34 +167,11 @@ BLOSSOM_URLS=()
 
 echo "[2/3] Uploading to Blossom..."
 for SERVER in "${BLOSSOM_SERVERS[@]}"; do
-  NOW=$(date +%s)
-  EXPIRY=$((NOW + 300))
-
-  AUTH_EVENT=$(nak event \
-    --sec "$NSEC" \
-    --kind 24242 \
-    -t t=upload \
-    -t x="$SHA256" \
-    -t expiration="$EXPIRY" \
-    -c "Upload archive of $URL" \
-    2>/dev/null)
-
-  AUTH_B64=$(echo -n "$AUTH_EVENT" | base64 -w0)
-
-  RESPONSE=$(curl -s -X PUT \
-    "${SERVER}/upload" \
-    -H "Authorization: Nostr ${AUTH_B64}" \
-    -H "Content-Type: ${MIMETYPE}" \
-    -H "X-SHA-256: ${SHA256}" \
-    --data-binary "@${ARCHIVED_FILE}" \
-    --max-time 120 || echo '{"error":"curl failed"}')
-
-  BLOB_URL=$(echo "$RESPONSE" | jq -r '.url // empty' 2>/dev/null)
-  if [ -n "$BLOB_URL" ]; then
+  if BLOB_URL=$(NSEC_FILE="$NSEC_FILE" bash "$SCRIPT_DIR/blossom-upload.sh" "$ARCHIVED_FILE" "$SERVER" | jq -er '.url'); then
     echo "  ✓ $SERVER → $BLOB_URL"
     BLOSSOM_URLS+=("$BLOB_URL")
   else
-    echo "  ✗ $SERVER: $(echo "$RESPONSE" | jq -r '.message // .error // "unknown error"' 2>/dev/null)" >&2
+    echo "  ✗ $SERVER failed" >&2
   fi
 done
 
@@ -260,20 +238,10 @@ if [ -n "$HTREE_ROOT" ]; then
 fi
 
 # nak event publishes to relays given as positional args
-nak event \
-  --sec "$NSEC" \
-  -k 4554 \
-  "${TAG_ARGS[@]}" \
-  --ts "$TIMESTAMP" \
-  -c "" \
-  "${RELAYS[@]}" 2>&1
-
-EVENT_ID=$(nak event \
-  --sec "$NSEC" \
-  -k 4554 \
-  "${TAG_ARGS[@]}" \
-  -c "" \
-  --ts "$TIMESTAMP" 2>/dev/null | jq -r '.id')
+[ -n "$NSEC" ] || exit 1
+SIGNED=$(NOSTR_SECRET_KEY="$NSEC" nak event -k 4554 "${TAG_ARGS[@]}" --ts "$TIMESTAMP" -c "" </dev/null)
+EVENT_ID=$(jq -er '.id | select(test("^[a-f0-9]{64}$"))' <<< "$SIGNED")
+nak event "${RELAYS[@]}" <<< "$SIGNED"
 
 # Build and publish kind 30041 (parametrized replaceable archive announcement)
 echo ""
@@ -300,20 +268,10 @@ if [ -n "$HTREE_ROOT" ]; then
   TAG_ARGS_30041+=(-t "hashtree=$HTREE_ROOT")
 fi
 
-nak event \
-  --sec "$NSEC" \
-  -k 30041 \
-  "${TAG_ARGS_30041[@]}" \
-  --ts "$TIMESTAMP" \
-  -c "" \
-  "${RELAYS[@]}" 2>&1
-
-EVENT_ID_30041=$(nak event \
-  --sec "$NSEC" \
-  -k 30041 \
-  "${TAG_ARGS_30041[@]}" \
-  -c "" \
-  --ts "$TIMESTAMP" 2>/dev/null | jq -r '.id')
+[ -n "$NSEC" ] || exit 1
+SIGNED=$(NOSTR_SECRET_KEY="$NSEC" nak event -k 30041 "${TAG_ARGS_30041[@]}" --ts "$TIMESTAMP" -c "" </dev/null)
+EVENT_ID_30041=$(jq -er '.id | select(test("^[a-f0-9]{64}$"))' <<< "$SIGNED")
+nak event "${RELAYS[@]}" <<< "$SIGNED"
 
 echo "  Kind 30041 event: $EVENT_ID_30041"
 
@@ -328,6 +286,7 @@ if [ "$IS_VIDEO" = true ]; then
   NIP71_OUTPUT=$(bash "$SCRIPT_DIR_NIP71/publish-nip71.sh" "$ARCHIVED_FILE" "$META_FILE" "$URL" "$BLOSSOM_URLS_FILE" "$HTREE_ROOT" "$REQUESTER_PUBKEY" 2>&1) || true
   echo "$NIP71_OUTPUT"
   NIP71_EVENT_ID=$(echo "$NIP71_OUTPUT" | tail -1)
+  [[ "$NIP71_EVENT_ID" =~ ^[a-f0-9]{64}$ ]] || NIP71_EVENT_ID=""
   rm -f "$BLOSSOM_URLS_FILE"
 fi
 
@@ -335,7 +294,9 @@ fi
 echo ""
 echo "[$([ "$IS_VIDEO" = true ] && echo "5/5" || echo "4/4")] Submitting to OpenTimestamps..."
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+OTS_STATUS=failed
 if bash "$SCRIPT_DIR/ots-stamp.sh" "$EVENT_ID" 2>&1; then
+  OTS_STATUS=pending
   echo "  OTS proof pending — run ots-upgrade.sh later to finalize"
 else
   echo "  WARNING: OTS stamping failed (non-fatal)" >&2
@@ -362,4 +323,4 @@ if [ -n "$HTREE_ROOT" ]; then
 fi
 echo "Blossom:  ${BLOSSOM_URLS[*]}"
 echo "Original: $URL"
-echo "OTS:      pending (run ots-upgrade.sh --publish to finalize)"
+echo "OTS:      $OTS_STATUS"

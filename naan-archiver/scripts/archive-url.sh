@@ -36,6 +36,7 @@ if [[ "$URL" =~ (youtube\.com|youtu\.be|vimeo\.com|twitter\.com/.*/video|x\.com/
 fi
 
 mkdir -p "$ARCHIVE_DIR"
+ARCHIVE_DIR=$(mktemp -d "$ARCHIVE_DIR/capture.XXXXXXXX")
 TIMESTAMP=$(date +%s)
 SAFE_NAME=$(echo "$URL" | sed 's|https\?://||;s|[^a-zA-Z0-9]|_|g' | head -c 80)
 
@@ -92,7 +93,7 @@ if [ ! -f "$ARCHIVED_FILE" ] || [ ! -s "$ARCHIVED_FILE" ]; then
 fi
 
 SHA256=$(sha256sum "$ARCHIVED_FILE" | awk '{print $1}')
-FILESIZE=$(stat -c%s "$ARCHIVED_FILE")
+FILESIZE=$(wc -c < "$ARCHIVED_FILE" | tr -d " ")
 MIMETYPE=$(file --mime-type -b "$ARCHIVED_FILE")
 
 echo ""
@@ -115,34 +116,11 @@ BLOSSOM_URLS=()
 
 echo "[2/4] Uploading to Blossom..."
 for SERVER in "${BLOSSOM_SERVERS_ARRAY[@]}"; do
-  NOW=$(date +%s)
-  EXPIRY=$((NOW + 300))
-
-  AUTH_EVENT=$(nak event \
-    --sec "$NSEC" \
-    --kind 24242 \
-    -t t=upload \
-    -t x="$SHA256" \
-    -t expiration="$EXPIRY" \
-    -c "Upload archive of $URL" \
-    2>/dev/null)
-
-  AUTH_B64=$(echo -n "$AUTH_EVENT" | base64 -w0)
-
-  RESPONSE=$(curl -s -X PUT \
-    "${SERVER}/upload" \
-    -H "Authorization: Nostr ${AUTH_B64}" \
-    -H "Content-Type: ${MIMETYPE}" \
-    -H "X-SHA-256: ${SHA256}" \
-    --data-binary "@${ARCHIVED_FILE}" \
-    --max-time 120 || echo '{"error":"curl failed"}')
-
-  BLOB_URL=$(echo "$RESPONSE" | jq -r '.url // empty' 2>/dev/null)
-  if [ -n "$BLOB_URL" ]; then
+  if BLOB_URL=$(NSEC_FILE="$NSEC_FILE" bash "$NAAN_SCRIPT_DIR/blossom-upload.sh" "$ARCHIVED_FILE" "$SERVER" | jq -er '.url'); then
     echo "  ✓ $SERVER → $BLOB_URL"
     BLOSSOM_URLS+=("$BLOB_URL")
   else
-    echo "  ✗ $SERVER: $(echo "$RESPONSE" | jq -r '.message // .error // "unknown error"' 2>/dev/null)" >&2
+    echo "  ✗ $SERVER failed" >&2
   fi
 done
 
@@ -172,26 +150,18 @@ if [ -n "$REQUESTER_PUBKEY" ]; then
   TAG_ARGS+=(-t "p=${REQUESTER_PUBKEY};;requester")
 fi
 
-nak event \
-  --sec "$NSEC" \
-  -k 4554 \
-  "${TAG_ARGS[@]}" \
-  -c "" \
-  "${RELAYS_ARRAY[@]}" 2>&1
-
-EVENT_ID=$(nak event \
-  --sec "$NSEC" \
-  -k 4554 \
-  "${TAG_ARGS[@]}" \
-  -c "" \
-  --ts "$TIMESTAMP" 2>/dev/null | jq -r '.id')
+[ -n "$NSEC" ] || exit 1
+SIGNED=$(NOSTR_SECRET_KEY="$NSEC" nak event -k 4554 "${TAG_ARGS[@]}" --ts "$TIMESTAMP" -c "" </dev/null)
+EVENT_ID=$(jq -er '.id | select(test("^[a-f0-9]{64}$"))' <<< "$SIGNED")
+nak event "${RELAYS_ARRAY[@]}" <<< "$SIGNED"
 
 # Submit to OpenTimestamps
 echo ""
 echo "[4/4] Submitting to OpenTimestamps..."
 if command -v ots &>/dev/null; then
   if bash "$NAAN_SCRIPT_DIR/ots-stamp.sh" "$EVENT_ID" 2>&1; then
-    echo "  OTS proof pending — run ots-upgrade.sh later to finalize"
+    OTS_STATUS=pending
+  echo "  OTS proof pending — run ots-upgrade.sh later to finalize"
   else
     echo "  WARNING: OTS stamping failed (non-fatal)" >&2
   fi

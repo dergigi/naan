@@ -18,7 +18,7 @@ HTREE_ROOT="${5:-}"
 REQUESTER_PUBKEY="${6:-}"
 
 NSEC_FILE="${NSEC_FILE:-/data/.openclaw/agents/naan/workspace/.nostr-nsec.key}"
-RELAYS=("wss://relay.damus.io" "wss://relay.primal.net" "wss://nos.lol")
+RELAYS=("wss://relay.nostr.net" "wss://relay.damus.io" "wss://relay.primal.net" "wss://nos.lol")
 
 NSEC=$(cat "$NSEC_FILE")
 
@@ -168,19 +168,10 @@ echo ""
 # --- Publish ---
 echo "Publishing kind $KIND to Nostr..."
 
-nak event \
-  --sec "$NSEC" \
-  -k "$KIND" \
-  "${TAG_ARGS[@]}" \
-  -c "$CONTENT" \
-  "${RELAYS[@]}" 2>&1
-
-# Get event ID (deterministic: same event without relay publish)
-EVENT_ID=$(nak event \
-  --sec "$NSEC" \
-  -k "$KIND" \
-  "${TAG_ARGS[@]}" \
-  -c "$CONTENT" 2>/dev/null | jq -r '.id')
+[ -n "$NSEC" ] || exit 1
+SIGNED=$(NOSTR_SECRET_KEY="$NSEC" nak event -k "$KIND" "${TAG_ARGS[@]}" -c "$CONTENT" </dev/null)
+EVENT_ID=$(jq -er '.id' <<< "$SIGNED")
+nak event "${RELAYS[@]}" <<< "$SIGNED"
 
 echo ""
 echo "NIP-71 Event: $EVENT_ID"

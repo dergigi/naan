@@ -59,8 +59,7 @@ for OTS_FILE in "$OTS_DIR"/*.ots; do
     NSEC=$(_read_nsec)
 
     echo "  Publishing kind 1040..."
-    nak event \
-      --sec "$NSEC" \
+    NOSTR_SECRET_KEY="$NSEC" nak event \
       -k 1040 \
       -t "e=$EVENT_ID" \
       -c "$OTS_CONTENT" \

@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Isolate captures and skip failed or mismatched Blossom uploads. Keep signing keys out of nak arguments and stamp the exact signed receipt sent to relays.
+- Include relay.nostr.net for archive publication and lookup. Report nsite deployment and timestamp failures.
+
 ## [0.8.0] - 2026-04-04
 
 ### Added

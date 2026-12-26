@@ -34,7 +34,7 @@ echo ""
 # Build
 echo "[Build] Installing dependencies..."
 cd "$SITE_DIR"
-npm install --silent 2>&1
+npm ci --silent 2>&1
 
 echo "[Build] Building site..."
 npm run build 2>&1
@@ -46,7 +46,6 @@ if nsyte deploy dist/ --sec "$NSEC" -i $FORCE_FLAG 2>&1; then
   echo ""
   echo "=== Deploy Complete ==="
 else
-  # nsyte exits 1 when there's nothing new to upload, which is fine
-  echo ""
-  echo "=== Deploy Complete (no changes) ==="
+  echo "nsite deployment failed" >&2
+  exit 1
 fi

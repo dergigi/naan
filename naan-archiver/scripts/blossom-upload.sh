@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# blossom-upload.sh — Upload a file to Blossom server with NIP-98 auth
+# blossom-upload.sh — Upload a file to Blossom server with BUD-02 auth
 # Usage: blossom-upload.sh <file> [blossom_server_url]
 
 source "$(dirname "$0")/naan-common.sh"
@@ -13,37 +13,36 @@ if [ ! -f "$FILE" ]; then
 fi
 
 NSEC=$(_read_nsec)
+[ -n "$NSEC" ] || exit 1
 SHA256=$(sha256sum "$FILE" | awk '{print $1}')
-FILESIZE=$(stat -c%s "$FILE")
+FILESIZE=$(wc -c < "$FILE" | tr -d " ")
 MIMETYPE=$(file --mime-type -b "$FILE")
 FILENAME=$(basename "$FILE")
 
 NOW=$(date +%s)
 EXPIRY=$((NOW + 300))
 
-AUTH_EVENT=$(nak event \
-  --sec "$NSEC" \
+AUTH_EVENT=$(NOSTR_SECRET_KEY="$NSEC" nak event \
   --kind 24242 \
   -t t=upload \
   -t x="$SHA256" \
   -t expiration="$EXPIRY" \
   --content "Upload $FILENAME" \
-  2>/dev/null)
+  </dev/null)
 
-AUTH_B64=$(echo -n "$AUTH_EVENT" | base64 -w0)
+AUTH_B64=$(printf '%s' "$AUTH_EVENT" | base64 | tr -d '\r\n')
 
-RESPONSE=$(curl -s -X PUT \
+RESPONSE=$(curl -fsS --connect-timeout 8 --max-time 120 -X PUT \
   "${SERVER}/upload" \
-  -H "Authorization: Nostr ${AUTH_B64}" \
+  -H @- <<< "Authorization: Nostr ${AUTH_B64}" \
   -H "Content-Type: ${MIMETYPE}" \
   -H "X-SHA-256: ${SHA256}" \
   --data-binary "@${FILE}")
 
-if echo "$RESPONSE" | jq -e '.url' > /dev/null 2>&1; then
+if echo "$RESPONSE" | jq -e --arg sha "$SHA256" '.sha256 == $sha and (.url | startswith("https://"))' > /dev/null 2>&1; then
   echo "$RESPONSE" | jq -c --arg sha "$SHA256" --arg size "$FILESIZE" --arg mime "$MIMETYPE" \
     '. + {sha256: $sha, size: ($size | tonumber), mime: $mime}'
 else
   echo "Error uploading to $SERVER:" >&2
-  echo "$RESPONSE" >&2
   exit 1
 fi

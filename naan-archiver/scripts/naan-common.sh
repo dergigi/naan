@@ -33,7 +33,7 @@ BLACKLIST_FILE="${BLACKLIST_FILE:-}"
 
 # Default servers and relays (space-separated strings or arrays)
 _DEFAULT_BLOSSOM="https://blossom.primal.net https://cdn.hzrd149.com"
-_DEFAULT_RELAYS="wss://relay.damus.io wss://relay.primal.net wss://nos.lol"
+_DEFAULT_RELAYS="wss://relay.nostr.net wss://relay.damus.io wss://relay.primal.net wss://nos.lol"
 
 # Convert space-separated config to arrays
 if [ -z "${BLOSSOM_SERVERS_ARRAY+x}" ]; then

@@ -37,7 +37,7 @@ if [ ${#CUSTOM_SERVERS[@]} -eq 0 ]; then
   SERVERS=("${BLOSSOM_SERVERS[@]}")
 fi
 
-FILESIZE=$(stat -c%s "$FILE")
+FILESIZE=$(wc -c < "$FILE" | tr -d " ")
 FILENAME=$(basename "$FILE")
 
 echo "=== Hashtree Chunking ==="

@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Offline pipeline. Only use real nak for signing with a disposable key.
+set -euo pipefail
+export BOX=$(mktemp -d)
+trap 'rm -rf "$BOX"' EXIT
+export REAL_NAK=$(command -v nak)
+export ARCHIVE_DIR="$BOX/archive" OTS_DIR="$BOX/proofs" NSEC_FILE="$BOX/key"
+openssl rand -hex 32 > "$NSEC_FILE"
+cp scripts/{archive-url,blossom-upload,ots-stamp}.sh "$BOX"
+sed -i.bak '/^export PATH=/d' "$BOX"/*.sh
+cat > "$BOX/nak" <<'SH'
+#!/usr/bin/env bash
+if [[ $2 == wss:* ]]; then
+  cat >> "$BOX/events"
+elif [[ $2 == --kind || $2 == -k ]]; then
+  exec "$REAL_NAK" "$@"
+else
+  exit 1
+fi
+SH
+cat > "$BOX/curl" <<'SH'
+#!/usr/bin/env bash
+set -eu
+read -r header
+echo "${header##* }" | openssl base64 -d -A | jq -e '.kind==24242' >/dev/null
+case "$*" in
+ *primal*) echo '<html>Unavailable</html>'; exit ;;
+ *hzrd*) echo '{"sha256":"wrong","url":"https://bad.example"}'; exit ;;
+esac
+file=${!#}
+sha=$(sha256sum "${file#@}" | cut -d' ' -f1)
+jq -nc --arg sha "$sha" '{sha256:$sha,url:("https://mirror.example/"+$sha)}'
+SH
+echo 'echo "<title>Fixture</title>" > "${!#}"' > "$BOX/single-file"
+printf "%s\n" "#!/usr/bin/env bash" 'touch "$3.ots"' > "$BOX/ots"
+chmod +x "$BOX"/{curl,nak,single-file,ots}
+export PATH="$BOX:$PATH"
+bash "$BOX/archive-url.sh" https://fixture.invalid > "$BOX/log"
+jq -es 'map(.kind)==[4554,30041] and all(.[]; [.tags[]|select(.[0]=="url")]|length==3)' "$BOX/events"
+id=$(head -1 "$BOX/events" | jq -r .id)
+grep -F "Event:    $id" "$BOX/log"
+test -f "$OTS_DIR/$id.ots"

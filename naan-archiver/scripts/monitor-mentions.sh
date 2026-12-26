@@ -163,8 +163,7 @@ reply_to_note() {
   tag_args+=(-t "p=$original_pubkey")
 
   echo "[Reply] Publishing reply..."
-  nak event \
-    --sec "$nsec" \
+  NOSTR_SECRET_KEY="$nsec" nak event \
     -k 1 \
     "${tag_args[@]}" \
     -c "$reply_text" \

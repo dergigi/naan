@@ -14,7 +14,7 @@ export PATH="$HOME/go/bin:$PATH"
 
 OTS_DIR="${OTS_DIR:-/data/.openclaw/agents/naan/workspace/archives/ots}"
 NSEC_FILE="${NSEC_FILE:-/data/.openclaw/agents/naan/workspace/.nostr-nsec.key}"
-RELAYS=("wss://relay.damus.io" "wss://relay.primal.net" "wss://nos.lol")
+RELAYS=("wss://relay.nostr.net" "wss://relay.damus.io" "wss://relay.primal.net" "wss://nos.lol")
 PUBLISH=false
 
 while [[ $# -gt 0 ]]; do
@@ -74,8 +74,7 @@ for OTS_FILE in "$OTS_DIR"/*.ots; do
     NSEC=$(cat "$NSEC_FILE")
 
     echo "  Publishing kind 1040..."
-    nak event \
-      --sec "$NSEC" \
+    NOSTR_SECRET_KEY="$NSEC" nak event \
       -k 1040 \
       -t "e=$EVENT_ID" \
       -c "$OTS_CONTENT" \

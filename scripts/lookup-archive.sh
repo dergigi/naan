@@ -11,7 +11,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 NAAN_PUBKEY="d1ee2f8ee60e7b2496176963e9f710ca476c456f5f9be2bbe3b4f1e6c62052ff"
 
 # Default relays, enhanced with NIP-65 discovery
-RELAYS=("wss://relay.damus.io" "wss://relay.primal.net" "wss://nos.lol")
+RELAYS=("wss://relay.nostr.net" "wss://relay.damus.io" "wss://relay.primal.net" "wss://nos.lol")
 if [ -f "$SCRIPT_DIR/relay-discovery.sh" ]; then
   STATE_DIR="${STATE_DIR:-/data/.openclaw/agents/naan/workspace/.mention-state}"
   export STATE_DIR
