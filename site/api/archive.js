@@ -61,7 +61,7 @@ export default async function archive(req, res) {
   )
     return res.status(404).end();
   const [template, item] = await Promise.all([
-    readFile("dist/index.html", "utf8"),
+    readFile(new URL("../dist/index.html", import.meta.url), "utf8"),
     receipt(id.toLowerCase()).catch(() => null),
   ]);
   // Older receipts often contain only the hostname. Prefer the actual saved

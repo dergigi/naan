@@ -24,7 +24,10 @@ async function launch() {
 }
 
 export async function render(item, html) {
-  const logo = await readFile("public/naan.svg", "utf8");
+  const logo = await readFile(
+    new URL("../public/naan.svg", import.meta.url),
+    "utf8",
+  );
   const browser = await launch();
   try {
     const page = await browser.newPage({

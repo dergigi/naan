@@ -16,12 +16,19 @@ export default async function card(req, res) {
       full = !!html || item.video;
     }
   } catch (error) {
-    console.error("Preview unavailable", error.name);
+    console.error(
+      "Preview unavailable",
+      error.name,
+      error.message.slice(0, 250),
+    );
   }
   res.setHeader("Content-Type", "image/png");
   res.setHeader(
     "Cache-Control",
     full ? "public, max-age=3600, s-maxage=604800" : "public, max-age=60",
   );
-  res.end(image || (await readFile("public/naan-preview.png")));
+  res.end(
+    image ||
+      (await readFile(new URL("../public/naan-preview.png", import.meta.url))),
+  );
 }
