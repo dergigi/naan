@@ -916,3 +916,13 @@ iframe {
   min-height: 0;
   background: black;
 }
+#video-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+#reader.compact #video-title {
+  display: none;
+}

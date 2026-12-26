@@ -45,6 +45,8 @@ function show(item) {
   abort = new AbortController();
   const signal = abort.signal;
   dialog.querySelector("iframe, video")?.remove();
+  $("#video-title").hidden = !!item.source;
+  $("#video-title").textContent = item.title;
   $("#original").hidden = !item.source;
   $("#original").href = item.source || "";
   $("#original").textContent = item.source;
@@ -55,24 +57,46 @@ function show(item) {
   $("#retry").hidden = true;
   async function load() {
     if (item.video) {
-      const url = new URL(item.mirrors[0]);
-      if (url.protocol !== "https:") throw Error("No HTTPS video mirror");
+      const mirrors = item.mirrors
+        .map((url) => new URL(url))
+        .filter((url) => url.protocol === "https:");
+      if (!mirrors.length) throw Error("No HTTPS video mirror");
       const video = document.createElement("video");
       video.controls = true;
       video.playsInline = true;
       video.preload = "metadata";
+      video.setAttribute("aria-label", item.title);
+      let index = 0;
+      function playSource() {
+        const url = mirrors[index];
+        $("#verification").textContent = url.hostname;
+        video.src = url.href;
+      }
       video.onerror = () => {
         if (signal.aborted) return;
+        if (++index < mirrors.length) {
+          playSource();
+          return;
+        }
         video.remove();
         $("#loading").hidden = false;
         $("#loading p").textContent =
-          "This video could not play. Try another mirror in Results.";
+          "This video could not play. Try another capture or mirror.";
         $("#retry").hidden = false;
       };
-      video.src = url.href;
+      signal.addEventListener(
+        "abort",
+        () => {
+          video.onerror = null;
+          video.pause();
+          video.removeAttribute("src");
+          video.load();
+        },
+        { once: true },
+      );
       dialog.append(video);
       $("#loading").hidden = true;
-      $("#verification").textContent = url.hostname;
+      playSource();
       return;
     }
     const { retrieve, staticHTML } = await import("./snapshot.js");

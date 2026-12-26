@@ -140,8 +140,7 @@ function card(item) {
   time.dateTime = date.toISOString();
   node(time, "small", date.toISOString().slice(11, 19) + " UTC");
   const heading = node(row, "h2", "");
-  if (item.video) link(heading, mirrors[0], title);
-  else node(heading, "button", title).onclick = () => open(item);
+  node(heading, "button", title).onclick = () => open(item);
   if (challenge(title))
     node(row, "p", "This capture may contain a challenge page.");
   const actions = node(row, "div", "", "actions");
@@ -154,9 +153,12 @@ function card(item) {
       ? " · " + (size / 1048576).toFixed(2) + " MB"
       : "");
   node(toggle, "small", summary);
-  if (item.video) link(actions, mirrors[0], "Open video ↗", "open");
-  else
-    node(actions, "button", "Open archive", "open").onclick = () => open(item);
+  node(
+    actions,
+    "button",
+    item.video ? "Open video" : "Open archive",
+    "open",
+  ).onclick = () => open(item);
   const panel = node(row, "div", "", "receipt");
   panel.id = "receipt-" + e.id;
   panel.hidden = true;

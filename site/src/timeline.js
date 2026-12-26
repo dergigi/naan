@@ -77,8 +77,7 @@ export function timeline(rows, lookup, month, open) {
   if (lookup && rows.length > 1) {
     const groups = new Map();
     for (const item of rows) {
-      if (item.video || (month.value && !item.day.startsWith(month.value)))
-        continue;
+      if (month.value && !item.day.startsWith(month.value)) continue;
       const key = item.day.slice(0, 7);
       if (!groups.has(key)) groups.set(key, new Map());
       const days = groups.get(key);
@@ -92,8 +91,7 @@ export function timeline(rows, lookup, month, open) {
   dates.replaceChildren();
   if (lookup)
     for (const item of rows) {
-      if (item.video || (month.value && !item.day.startsWith(month.value)))
-        continue;
+      if (month.value && !item.day.startsWith(month.value)) continue;
       const b = document.createElement("button");
       b.textContent =
         day(item.date) + " · " + item.date.toISOString().slice(11, 19);

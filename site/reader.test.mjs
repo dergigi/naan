@@ -37,6 +37,27 @@ for (const [i, d] of [
     ),
   );
 }
+for (const i of [1, 2]) {
+  events.push(
+    finalizeEvent(
+      {
+        created_at: 1750000000 + i * 86400,
+        kind: 34235,
+        content: "",
+        tags: [
+          ["title", "Test video " + i],
+          ["r", "https://example.org/"],
+          [
+            "imeta",
+            "url https://unavailable.invalid/video",
+            "fallback https://video.invalid/" + i,
+          ],
+        ],
+      },
+      key,
+    ),
+  );
+}
 const b = await chromium.launch({ channel: "chrome" });
 try {
   const p = await b.newPage({ viewport: { width: 980, height: 740 } });
@@ -68,6 +89,7 @@ try {
   await p.goto(process.argv[2] || "http://localhost:4173");
   await p.fill("input[type=search]", "example.org");
   await p.press("input[type=search]", "Enter");
+  await p.click('button[value="pages"]');
   await p.waitForSelector("#dates button");
   await p.waitForSelector("#calendar .multiple");
   await p.locator("#calendar .multiple").click();
@@ -124,6 +146,57 @@ try {
   assert.match(await p.locator("#verification").innerText(), /mirror\.invalid/);
   await p.click("#back");
   assert(await row.locator(".receipt").isVisible());
+  assert.equal(downloads, 0);
+  // Record a short, silent local clip to exercise native playback without public media.
+  const clip = await p.evaluate(async () => {
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    const stream = canvas.captureStream(10);
+    const recorder = new MediaRecorder(stream, { mimeType: "video/webm" });
+    const data = new Promise((resolve) => {
+      recorder.ondataavailable = async (e) =>
+        resolve(Array.from(new Uint8Array(await e.data.arrayBuffer())));
+    });
+    recorder.start();
+    for (let i = 0; i < 5; i++) {
+      ctx.fillRect(i * 20, 0, 20, 20);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    recorder.stop();
+    stream.getTracks().forEach((track) => track.stop());
+    return data;
+  });
+  await p.route("https://unavailable.invalid/**", (r) => r.abort());
+  await p.route("https://video.invalid/**", (r) =>
+    r.fulfill({
+      body: Buffer.from(clip),
+      contentType: "video/webm",
+      headers: { "Content-Disposition": "attachment" },
+    }),
+  );
+  await p.click('button[value="videos"]');
+  await row.locator("h2 button").click();
+  await p.waitForFunction(
+    () => document.querySelector("video")?.readyState >= 1,
+  );
+  const player = await p.locator("video").elementHandle();
+  await player.evaluate((v) => v.play());
+  assert.equal(
+    await player.evaluate((v) => v.currentSrc),
+    "https://video.invalid/2",
+  );
+  await p.click("#older");
+  assert(await player.evaluate((v) => v.paused && !v.hasAttribute("src")));
+  await p.waitForFunction(
+    () =>
+      document.querySelector("video")?.currentSrc === "https://video.invalid/1",
+  );
+  await p.click("#back");
+  await row.getByText("Open video").click();
+  await p.waitForSelector("#reader video");
+  await p.click("#back");
+  await p.waitForSelector("video", {state:"detached"});
+  assert.equal(await p.locator("video").count(), 0);
   assert.equal(downloads, 0);
   assert.equal(p.context().pages().length, 1);
   console.log("all mirror, version, back and isolation checks passed");
