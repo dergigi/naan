@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-26
+
+### Changed
+
+- Align the wand, undo and copy buttons with equal spacing and 44-pixel tap targets. Use a clipboard icon to copy the capture link.
+
 ## [0.14.0] - 2026-12-26
 
 ### Added
