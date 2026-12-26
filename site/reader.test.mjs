@@ -112,6 +112,17 @@ try {
   await p.locator("#versions button").nth(1).click();
   await check(2);
   await p.setViewportSize({ width: 375, height: 790 });
+  await p.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const copy = p.getByRole("button", { name: "Copy link to this capture" });
+  const initial = await copy.boundingBox();
+  const icon = await copy.locator("path").getAttribute("d");
+  await copy.click();
+  assert.equal(await p.evaluate(() => navigator.clipboard.readText()), p.url());
+  assert.notEqual(await copy.locator("path").getAttribute("d"), icon);
+  assert.deepEqual(await copy.boundingBox(), initial);
+  assert.equal(await copy.innerText(), "");
+  await p.waitForSelector("#copy-link:not(.success)");
+  assert.equal(await copy.locator("path").getAttribute("d"), icon);
   const frame = p.frames()[1];
   assert.equal(await p.locator("#back span").isVisible(), false);
   await frame.evaluate(() => scrollBy(0, 400));

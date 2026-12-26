@@ -1,3 +1,5 @@
+import linkIcon from "@fortawesome/fontawesome-free/svgs/solid/link.svg?raw";
+import checkIcon from "@fortawesome/fontawesome-free/svgs/solid/check.svg?raw";
 import { query, variants, identity, relays } from "./archive.js";
 const $ = (s) => document.querySelector(s);
 const dialog = $("#reader"),
@@ -36,13 +38,19 @@ $("#show-tools").onclick = () => {
 };
 let copyTimer;
 const copy = $("#copy-link");
+function setCopied(copied) {
+  clearTimeout(copyTimer);
+  copy.firstElementChild.innerHTML = copied ? checkIcon : linkIcon;
+  copy.classList.toggle("success", copied);
+  $("#copy-status").textContent = copied ? "Link copied" : "";
+}
 copy.onclick = async () => {
   const url = location.href;
   try {
     await navigator.clipboard.writeText(url);
-    clearTimeout(copyTimer);
-    copy.textContent = "Copied";
-    copyTimer = setTimeout(() => (copy.textContent = "Copy link"), 1700);
+    if (url !== location.href) return;
+    setCopied(true);
+    copyTimer = setTimeout(() => setCopied(false), 1700);
   } catch {
     window.prompt("Copy link to this capture", url);
   }
@@ -52,7 +60,7 @@ function show(item) {
   const mirror =
     item.mirrorIndex === undefined ? "" : "/mirror/" + (item.mirrorIndex + 1);
   history.replaceState(history.state, "", "#archive/" + item.e.id + mirror);
-  copy.textContent = "Copy link";
+  setCopied(false);
   dialog.classList.remove("resolving");
 
   compact(false);

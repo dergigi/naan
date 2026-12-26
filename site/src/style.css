@@ -964,20 +964,33 @@ iframe {
   display: none;
 }
 #copy-link {
-  min-height: 44px;
-  min-width: 78px;
-  font-size: 14px;
-  font-weight: 650;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  flex: 0 0 44px;
   color: var(--blue);
+  border-radius: 8px;
+}
+#copy-link svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+#copy-link:hover {
+  background: #e2ebf8;
+}
+#copy-link.success {
+  color: #177344;
+}
+#copy-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 #reader.compact #copy-link,
 #reader.resolving .tool-tray,
 #reader.resolving .address > :not(#back) {
   display: none;
-}
-@media (max-width: 720px) {
-  #copy-link {
-    min-width: 66px;
-    font-size: 13px;
-  }
 }

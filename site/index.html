@@ -86,7 +86,8 @@
       <p>
         Select a month to narrow results. Blue dates have one capture, gold
         dates have several. Open an archive and choose a capture time to see
-        that version. All dates use UTC. Copy link shares the selected capture.
+        that version. All dates use UTC. Use the link icon to share the selected
+        capture.
       </p>
       <p>
         NAAN checks signed receipts from public relays and loads saved HTML from
@@ -131,9 +132,14 @@
           ><button id="show-tools" aria-label="Show archive controls">
             <span></span>
           </button>
-          <button id="copy-link" title="Copy link to this capture">
-            Copy link
+          <button
+            id="copy-link"
+            title="Copy link to this capture"
+            aria-label="Copy link to this capture"
+          >
+            <span aria-hidden="true"></span>
           </button>
+          <span id="copy-status" role="status"></span>
         </div>
         <div class="tool-tray">
           <div class="tool-content">
