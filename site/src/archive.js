@@ -75,7 +75,7 @@ export function parse(e) {
     requester: e.tags.find((t) => t[0] === "p" && t[3] === "requester")?.[1],
   };
 }
-export function query(url, receive, complete, eventId) {
+export function query(url, receive, complete, eventId, hosts = relays) {
   const urls = variants(url);
   const filters = eventId
     ? [{ ids: [eventId] }]
@@ -90,7 +90,7 @@ export function query(url, receive, complete, eventId) {
           { kinds: [30041], "#t": ["web-archive"], limit: 100 },
           { kinds: [34235, 34236], limit: 40 },
         ];
-  const cancel = relays.map((host) => {
+  const cancel = hosts.map((host) => {
     const socket = new WebSocket("wss://" + host);
     let done = false,
       count = 0;

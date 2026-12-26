@@ -116,3 +116,49 @@ test("video cards only use hash-matched posters from the receipt", async (t) => 
   mock.mock.mockImplementation(async () => new Response("corrupt"));
   assert.equal(await videoPoster(video), undefined);
 });
+
+import { receipt } from "./server/receipt.js";
+import { relays } from "./src/archive.js";
+import { finalizeEvent, generateSecretKey } from "nostr-tools/pure";
+
+test("a relay outage retries only the failed lookup and accepts a signed receipt", async (t) => {
+  const event = finalizeEvent(
+    {
+      kind: 4554,
+      created_at: 1700000000,
+      content: "",
+      tags: [
+        ["r", "https://example.org"],
+        ["url", "https://example.org/file"],
+      ],
+    },
+    generateSecretKey(),
+  );
+  const attempts = {};
+  const original = globalThis.WebSocket;
+  t.after(() => {
+    globalThis.WebSocket = original;
+  });
+  globalThis.WebSocket = class {
+    constructor(url) {
+      const host = new URL(url).hostname;
+      attempts[host] = (attempts[host] ?? 0) + 1;
+      queueMicrotask(() => {
+        if (host === relays[0]) {
+          if (attempts[host] === 1) return this.onerror();
+          return this.onmessage({
+            data: JSON.stringify(["EVENT", "archive", event]),
+          });
+        }
+        this.onmessage({ data: '["EOSE","archive"]' });
+      });
+    }
+    close() {}
+  };
+  assert.equal((await receipt(event.id)).source, "https://example.org");
+  assert.equal((await receipt(event.id)).e.id, event.id);
+  assert.deepEqual(
+    relays.map((host) => attempts[host]),
+    [2, 1, 1, 1],
+  );
+});

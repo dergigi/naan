@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-26
+
+### Fixed
+
+- Reuse verified public receipts across HTML and image requests for up to a day and retry failed relay connections within a bounded lookup window.
+
 ## [0.16.0] - 2026-12-26
 
 ### Added
