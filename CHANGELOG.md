@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.4] - 2026-12-26
+
+### Fixed
+
+- Restore NAAN’s full name, Nostr Agentic Archiving Node, in the header, page title and sharing previews.
+
 ## [0.14.3] - 2026-12-26
 
 ### Fixed
