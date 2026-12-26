@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-26
+
+### Added
+
+- Open archived pages in Clean view with common cookie banners, newsletter dialogs and scroll locks removed. Switch to Reader for the article or Original for the saved layout.
+- Hide individual elements with the wand and undo removals locally. Stored files and receipts stay unchanged.
+- Decline optional cookies on supported banners when SingleFile captures new pages.
+
+### Fixed
+
+- Prioritize the signed receipt when opening a shared link so the hidden index does not compete for relay connections.
+
 ## [0.13.1] - 2026-12-26
 
 ### Changed
