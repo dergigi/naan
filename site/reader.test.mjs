@@ -17,6 +17,8 @@ for (const [i, d] of [
     '</h1><a href="https://blocked.invalid">link</a><script>window.top.location="https://blocked.invalid"<\/script><img src="https://blocked.invalid/test"></body></html>';
   const url = "https://fixture.invalid/" + i;
   pages[url] = html;
+  const alternate = "https://mirror.invalid/" + i;
+  pages[alternate] = html;
   events.push(
     finalizeEvent(
       {
@@ -25,6 +27,7 @@ for (const [i, d] of [
         tags: [
           ["title", "Example page"],
           ["url", url],
+          ["url", alternate],
           ["r", "https://example.org/"],
           ["x", createHash("sha256").update(html).digest("hex")],
         ],
@@ -46,7 +49,7 @@ try {
     blocked++;
     return r.abort();
   });
-  await p.route("https://fixture.invalid/**", (r) =>
+  await p.route(/^https:\/\/(fixture|mirror)\.invalid\//, (r) =>
     r.fulfill({
       body: pages[r.request().url()],
       headers: {
@@ -109,7 +112,21 @@ try {
     events[0].pubkey,
   );
   assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
-  console.log("all version, back and isolation checks passed");
+  await p.route("https://mirror.invalid/**", (r) => r.abort(), { times: 1 });
+  await row.locator(".mirror").nth(1).click();
+  await p.click("#retry");
+  await check(4);
+  assert.match(await p.locator("#verification").innerText(), /mirror\.invalid/);
+  await p.click("#older");
+  await check(3);
+  await p.click("#newer");
+  await check(4);
+  assert.match(await p.locator("#verification").innerText(), /mirror\.invalid/);
+  await p.click("#back");
+  assert(await row.locator(".receipt").isVisible());
+  assert.equal(downloads, 0);
+  assert.equal(p.context().pages().length, 1);
+  console.log("all mirror, version, back and isolation checks passed");
 } finally {
   await b.close();
 }

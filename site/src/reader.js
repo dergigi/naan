@@ -44,8 +44,9 @@ function show(item) {
   abort?.abort();
   abort = new AbortController();
   const signal = abort.signal;
-  dialog.querySelector("iframe")?.remove();
-  $("#original").href = item.source;
+  dialog.querySelector("iframe, video")?.remove();
+  $("#original").hidden = !item.source;
+  $("#original").href = item.source || "";
   $("#original").textContent = item.source;
   $("#original").title = "Open live page in a new tab";
   $("#verification").textContent = "";
@@ -53,6 +54,27 @@ function show(item) {
   $("#loading p").textContent = "Opening archive…";
   $("#retry").hidden = true;
   async function load() {
+    if (item.video) {
+      const url = new URL(item.mirrors[0]);
+      if (url.protocol !== "https:") throw Error("No HTTPS video mirror");
+      const video = document.createElement("video");
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      video.onerror = () => {
+        if (signal.aborted) return;
+        video.remove();
+        $("#loading").hidden = false;
+        $("#loading p").textContent =
+          "This video could not play. Try another mirror in Results.";
+        $("#retry").hidden = false;
+      };
+      video.src = url.href;
+      dialog.append(video);
+      $("#loading").hidden = true;
+      $("#verification").textContent = url.hostname;
+      return;
+    }
     const { retrieve, staticHTML } = await import("./snapshot.js");
     const { html, host } = await retrieve(item, signal, (n) => {
       $("#loading p").textContent =
@@ -104,10 +126,14 @@ function draw() {
   });
 }
 export function openReader(item, known) {
-  const matches = variants(item.source);
+  const matches = variants(item.source || "");
   const all = new Map([[identity(item), item]]);
   function add(i) {
-    if (!i.video && matches.includes(i.source) && !all.has(identity(i)))
+    if (
+      i.video === item.video &&
+      matches.includes(i.source) &&
+      !all.has(identity(i))
+    )
       all.set(identity(i), i);
   }
   for (const i of known) add(i);
@@ -118,16 +144,19 @@ export function openReader(item, known) {
     $("#total").textContent =
       ordered.length +
       (ordered.length === 1 ? " capture" : " captures") +
-      (done < relays.length
-        ? " · Checking history…"
-        : ok < done
-          ? " · Partial history"
-          : "");
+      (!item.source
+        ? " · No source URL"
+        : done < relays.length
+          ? " · Checking history…"
+          : ok < done
+            ? " · Partial history"
+            : "");
   }
   update();
   dialog.showModal();
   history.pushState({ reader: true }, "");
   show(item);
+  if (!item.source) return;
   cancel = query(item.source, add, (_, success) => {
     done++;
     if (success) ok++;
@@ -148,6 +177,6 @@ window.addEventListener("popstate", () => {
 dialog.onclose = () => {
   abort?.abort();
   cancel?.();
-  dialog.querySelector("iframe")?.remove();
+  dialog.querySelector("iframe, video")?.remove();
   if (history.state?.reader) history.back();
 };

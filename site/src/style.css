@@ -284,8 +284,7 @@ article {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.source::after,
-.mirror::after {
+.source::after {
   content: " ↗";
   font-weight: 400;
 }
@@ -392,7 +391,14 @@ a.open::after {
   display: block;
   margin-bottom: 16px;
 }
+.mirror::after {
+  content: "›";
+  font-size: 20px;
+}
 .mirror {
+  color: var(--blue);
+  width: 100%;
+  text-align: left;
   min-height: 44px;
   justify-content: space-between;
   gap: 10px;
@@ -902,4 +908,11 @@ iframe {
   #reader.compact #show-tools {
     font-size: 13px;
   }
+}
+
+#reader video {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  background: black;
 }

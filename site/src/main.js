@@ -95,14 +95,20 @@ function identifier(container, label, value, expand) {
     timer = setTimeout(() => (status.textContent = ""), 1800);
   };
 }
-function receipt(panel, { e, source, mirrors, requester, hash }) {
+function receipt(panel, item) {
+  const { e, source, mirrors, requester, hash } = item;
   const files = node(panel, "section", "", "files");
   if (source) {
     node(files, "h3", "Original page");
     link(files, source, source, "original");
   }
   node(files, "h3", "File mirrors");
-  for (const url of mirrors) link(files, url, new URL(url).hostname, "mirror");
+  for (const url of mirrors) {
+    const button = node(files, "button", new URL(url).hostname, "mirror");
+    button.title = "View this mirror in the archive timeline";
+    // Pin only this capture to the selected mirror, including retries.
+    button.onclick = () => open({ ...item, mirrors: [url] });
+  }
   const ids = node(panel, "section", "", "proof");
   const heading = node(ids, "h3", "Nostr receipt");
   node(heading, "small", "Kind " + e.kind);
