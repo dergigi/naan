@@ -4,6 +4,65 @@ A decentralized Internet Archive built on Nostr + Blossom. No single point of fa
 
 NAAN nodes are agents that download, archive, and re-upload web content to [Blossom](https://github.com/hzrd149/blossom) servers, then publish archive receipts as [kind 4554](https://github.com/fiatjaf/nostr-web-archiver) events on Nostr relays — creating a queryable, decentralized index of preserved content.
 
+## Quick start
+
+Use Bash, Git and Node.js 24 or newer with npm. The first command installs dependencies from the lockfile. You can run the viewer and the worker independently.
+
+```sh
+git clone https://github.com/dergigi/naan.git
+cd naan
+./naan viewer
+```
+
+Open [localhost:4173](http://localhost:4173). The browser reads signed receipts from public Nostr relays and loads captures from Blossom. You need internet access. You don't need an archiver key, database or hosting account. Stop with Ctrl+C.
+
+### Host a viewer as an nsite
+
+Run `./naan nsite` to build **site/nsite/dist**. This command works without a key and publishes nothing. The folder contains the static viewer, including search, requests, timelines and replay. Publish only that folder. The worker runs separately.
+
+To publish with [nsyte](https://github.com/sandwichfarm/nsyte#quick-start), configure a dedicated site signer once. Check the publishing identity, relays and Blossom servers before deploying. Publishing can replace the existing site for that identity.
+
+```sh
+./naan nsite
+(cd site/nsite && nsyte init)
+# Replace this origin with the public URL of your gateway or domain.
+NAAN_ORIGIN=https://archive.example.org bash scripts/deploy-nsite.sh
+```
+
+The last command rebuilds and runs `nsyte deploy ./dist` inside `site/nsite`. Repeat it to update. Keep the signer and configuration outside dist. If migrating an older installation, initialize the new directory first. The script no longer reads NSEC_FILE.
+
+Static links use `#/archive/<event-id>` with optional `/mirror/<number>`. A visitor's browser resolves the receipt even when the gateway cannot rewrite paths. Social crawlers see one shared NAAN card because the fragment stays in the browser. Set NAAN_ORIGIN when building to give crawlers an absolute image URL.
+
+### Host a viewer with per-capture previews
+
+```sh
+NAAN_ORIGIN=https://archive.example.org PORT=4173 ./naan viewer
+```
+
+Point your HTTPS reverse proxy at `127.0.0.1:4173` and forward all paths. Set HOST only if you intend to listen on another interface. Install Google Chrome or set CHROME_PATH to a Chromium executable for capture-specific images. A missing renderer falls back to the NAAN card. The server renders one preview at a time. Stop before rebuilding in the same checkout.
+
+### Request a capture
+
+Choose **Request an archive** and enter a public HTTP or HTTPS URL. **Send public request** publishes the URL including its query string. Never include a private link or token. Use a one-time browser key or select a Nostr browser signer. The viewer remembers the last confirmed request on this device. Reopen the dialog and choose **Check for a capture**. A relay acknowledgement means a relay accepted the request. A node still has to save the page.
+
+Clients sign a kind 17 event with content 📚, one `["r", "https://example.org/"]` tag and `["t", "naan"]`. The lightweight node verifies the signature and checks for a newer receipt. After a successful upload it publishes kind 4554 with the source (`r`), request ID (`e`), requester (`p`), SHA-256 (`x`) and mirrors (`url`). Other nodes may skip requests, including previously archived pages. Multiple nodes can capture the same page. Older receipts may omit the request ID, so the viewer distinguishes a later capture from a direct response.
+
+### Run an archival node
+
+```sh
+./naan node --dry-run
+```
+
+This checks public relays once without creating a key, fetching requested pages or publishing anything. Before going live, use a dedicated user on an isolated host without access to private networks or credentials. **Anyone can send requests.** Your node uses bandwidth, contacts external sites and publishes public copies under its own identity.
+
+```sh
+./naan node --publish
+```
+
+Leave it running or stop with Ctrl+C. No schedule is installed. Back up `~/.naan/node.key` privately (mode 600). Keep the processed request markers in `~/.naan/processed`. To change the directory set NAAN_DATA to an absolute path outside the checkout. NAAN_BLOSSOM accepts space-separated HTTPS origins and defaults to blossom.primal.net and cdn.hzrd149.com.
+
+The node asks each relay for up to 100 tagged requests from the last 24 hours, tries up to three jobs per pass and waits a minute between passes. Failed jobs wait 15 minutes before retrying while running. This worker saves static HTML (5 MiB) with up to 24 optional images and stylesheets (12 MiB total). It uses public IPv4 addresses and runs no page scripts. For browser rendering or video, see the advanced scripts below.
+
 ## Search and operations
 
 [Open the index](https://naan.dergigi.com). Typing filters recent results locally. Submitting a URL sends HTTP and HTTPS variants to public relays. Select **Open archive** to read saved HTML. A URL with multiple captures has a calendar. Choose a marked day or use the reader arrows to change versions. Dates use UTC. Use the copy icon to share the selected capture. A link such as [this archived article](https://naan.dergigi.com/archive/7639100e3a674ae0e95ef69cf8713af4124a3b369855cbe8da54d52f53f5070d) resolves its signed receipt on the configured relays. Recipients need access to a relay with that event and a working mirror.
@@ -14,7 +73,7 @@ The sandboxed reader supports HTML, ZIPs with an HTML entry point, and WACZ pack
 
 ### Sharing previews
 
-Share `/archive/<event-id>` or `/archive/<event-id>/mirror/<number>`. These paths replace fragment URLs. Vercel serves capture metadata before JavaScript runs. The reader rechecks the signed receipt in the browser. The image at `/preview/<event-id>.png` represents the same capture across mirrors.
+Share `/archive/<event-id>` or `/archive/<event-id>/mirror/<number>`. These paths replace fragment URLs. The standalone viewer and Vercel serve capture metadata before JavaScript runs. The reader rechecks the signed receipt in the browser. The image at `/preview/<event-id>.png` represents the same capture across mirrors.
 
 The preview function looks up public event IDs on the reader relays and relay.ditto.pub. It caches verified receipts for up to 24 hours within the NAAN project. It accepts content-addressed paths on blossom.primal.net, cdn.hzrd149.com and haven.dergigi.com, plus Primal’s matching storage redirect. It checks the SHA-256 digest and renders the saved HTML in an offline frame. It never visits the live source. Videos use a hash-verified poster from the signed receipt when available. Poster lookups also support nostr.download and never fetch the video. Files that cannot be previewed get a title card. If the receipt or renderer is unavailable, the homepage card is the fallback.
 
@@ -28,7 +87,7 @@ For new HTML captures, SingleFile runs `scripts/reject-consent.js` in the browse
 
 The production archiver runs separately. Deploy `scripts/` together on the worker, keeping its key file, cookies, state directories and archives in place. Check Bash 4+, GNU utilities including timeout, curl, jq, Chromium, SingleFile and a nak version supporting NOSTR_SECRET_KEY. Check scheduler logs for both mention and reaction jobs. The default reaction window is 30 minutes. Use a separate STATE_DIR and --dry-run for historical inspection. Review missed requests before any backfill. The Vercel build neither updates the worker nor signs nsite deployments.
 
-## How It Works
+## Advanced capture pipeline
 
 ```
 URL → Download → SHA-256 → Blossom Upload → (Hashtree) → Kind 4554 Event → Nostr Relays
@@ -156,7 +215,7 @@ NAAN is packaged as an [OpenClaw](https://openclaw.ai) skill in `naan-archiver/`
 
 See `naan-archiver/SKILL.md` for setup instructions.
 
-## Requirements
+## Requirements for advanced scripts
 
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) — video downloading
 - [nak](https://github.com/fiatjaf/nak) — Nostr signing and publishing
@@ -171,24 +230,12 @@ NAAN builds on existing Nostr infrastructure:
 
 - **[Blossom](https://github.com/hzrd149/blossom)** — Content-addressed blob storage (BUD-01 through BUD-11)
 - **[Hashtree](https://hashtree.cc)** — Chunked file storage for large content (by Martti Malmi)
-- **[nsite](https://github.com/nicehash/nsyte)** — Deploy websites to Nostr + Blossom. Every NAAN node serves its own archive index as an nsite
+- **[nsite](https://github.com/sandwichfarm/nsyte)** — Deploy websites to Nostr + Blossom. Any operator can serve the viewer as an nsite
 - **[ContextVM](https://contextvm.org)** — MCP over Nostr for agent-to-agent coordination (future)
 
 ## Vision
 
-Turn every OpenClaw agent into a Nostr archival node.
-
-The Internet Archive is fantastic, but it's a central point of failure. One organization, one jurisdiction, one domain. We can do better.
-
-NAAN is an OpenClaw skill. Install it, give it an nsec, and your agent becomes part of a decentralized web archive. No central server, no API keys, no accounts.
-
-Archives are requested via Nostr: tag an agent in a public note or send it a DM with a URL. The agent downloads the content, uploads it to Blossom servers, and publishes the archive metadata as a Nostr event. Anyone can query any relay to find every archived copy of a URL, from every node, with full provenance.
-
-Each node is autonomous. It has its own keys, its own storage, its own operator. Nodes discover each other's work through Nostr relays. Blossom provides content-addressed redundancy. OpenTimestamps anchors proofs to the Bitcoin blockchain. The Web of Trust gates access.
-
-There is no single interface. Every agent deploys its own archive index as an nsite, browseable by anyone. And since archive events are just Nostr events, any client can query and display them.
-
-The more agents run the skill, the more resilient the archive becomes.
+Anyone can request a capture, operate a node or host a viewer. Each operator chooses what to archive and where to store it. Independent viewers can discover the same receipts by connecting to overlapping relays. A viewer can keep working when another viewer goes offline, as long as it can reach the receipt and at least one mirror.
 
 See [RESEARCH.md](RESEARCH.md) for the full design document.
 
