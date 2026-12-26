@@ -308,6 +308,9 @@ $("#more").onclick = () => {
   limit += 30;
   render();
 };
-fetchIndex();
-
+// Shared links need a receipt first. Avoid opening a competing connection
+// to every relay for the hidden results list.
 restoreReader();
+if ($("#reader").open)
+  $("#reader").addEventListener("close", () => fetchIndex(), { once: true });
+else fetchIndex();
