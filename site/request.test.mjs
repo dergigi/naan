@@ -80,7 +80,7 @@ try {
   await page.waitForSelector("#open-request");
   assert.equal(
     await page.getAttribute("#open-request", "href"),
-    "/archive/" + receipt.id,
+    (process.env.NAAN_NSITE === "1" ? "#" : "") + "/archive/" + receipt.id,
   );
   for (const width of [320, 375, 1080]) {
     await page.setViewportSize({ width, height: 720 });

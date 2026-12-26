@@ -2,6 +2,9 @@ import { chromium } from "playwright-core";
 import { generateSecretKey, finalizeEvent } from "nostr-tools/pure";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
+const nsite = process.env.NAAN_NSITE === "1";
+const route = (url) =>
+  nsite ? new URL(url).hash.slice(1) : new URL(url).pathname;
 const key = generateSecretKey(),
   pages = {},
   events = [];
@@ -168,13 +171,13 @@ try {
     /article about cookies/,
   );
   assert.equal(await popup.count(), 0);
-  assert.equal(new URL(p.url()).pathname, "/archive/" + events[2].id);
+  assert.equal(route(p.url()), "/archive/" + events[2].id);
   await p.click("#newer");
   await check(4);
   await p.selectOption("#mode", "reader");
   await p.getByText("No article found. Showing Clean view.").waitFor();
   assert.equal(await p.inputValue("#mode"), "clean");
-  assert.equal(new URL(p.url()).pathname, "/archive/" + events[3].id);
+  assert.equal(route(p.url()), "/archive/" + events[3].id);
   await p.click("#older");
   await check(3);
   await p.click("#newer");
@@ -242,10 +245,7 @@ try {
   await check(4);
   assert.match(await p.locator("#verification").innerText(), /mirror\.invalid/);
   const share = p.url();
-  assert.equal(
-    new URL(share).pathname,
-    "/archive/" + events[3].id + "/mirror/2",
-  );
+  assert.equal(route(share), "/archive/" + events[3].id + "/mirror/2");
   await p.click("#back");
   assert(await row.locator(".receipt").isVisible());
   assert.equal(downloads, 0);
@@ -307,9 +307,11 @@ try {
   assert.match(await p.locator("#verification").innerText(), /mirror\.invalid/);
   await p.click("#back");
   await p.waitForURL((u) => !u.hash && u.pathname === "/");
-  await p.goto(new URL("/archive/" + events[3].id, share).href);
+  await p.goto(
+    new URL((nsite ? "#" : "") + "/archive/" + events[3].id, share).href,
+  );
   await check(4);
-  assert.equal(new URL(p.url()).pathname, "/archive/" + events[3].id);
+  assert.equal(route(p.url()), "/archive/" + events[3].id);
   await p.click("#back");
   await p.waitForURL((u) => u.pathname === "/" && !u.hash);
   await p.goto(share.replace(events[3].id, "0".repeat(64)));

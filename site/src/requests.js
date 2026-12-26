@@ -1,3 +1,4 @@
+import { archiveLink } from "./routes.js";
 import {
   finalizeEvent,
   generateSecretKey,
@@ -149,7 +150,8 @@ check.onclick = async () => {
       result.textContent = linked
         ? "A node published a receipt for your request."
         : "A capture has been published since your request.";
-      open.href = "/archive/" + match.e.id;
+      open.href = archiveLink(match.e.id);
+      open.onclick = () => dialog.close();
       open.hidden = false;
       check.hidden = true;
     } else

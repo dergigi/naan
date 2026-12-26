@@ -1,3 +1,4 @@
+import { archiveLink, readerPath, homeLink } from "./routes.js";
 import wand from "@fortawesome/fontawesome-free/svgs/solid/wand-magic-sparkles.svg?raw";
 import undoIcon from "@fortawesome/fontawesome-free/svgs/solid/rotate-left.svg?raw";
 import copyIcon from "./icon-copy.svg?raw";
@@ -106,7 +107,7 @@ copy.onclick = async () => {
 function show(item) {
   const mirror =
     item.mirrorIndex === undefined ? "" : "/mirror/" + (item.mirrorIndex + 1);
-  history.replaceState(history.state, "", "/archive/" + item.e.id + mirror);
+  history.replaceState(history.state, "", archiveLink(item.e.id, mirror));
   document.title = item.title + " · NAAN";
   setCopied(false);
   dialog.classList.remove("resolving");
@@ -308,13 +309,13 @@ function stop() {
   dialog.querySelector("iframe, video")?.remove();
 }
 
-const initialTitle = location.pathname.startsWith("/archive/")
+const initialTitle = readerPath().startsWith("/archive/")
   ? "NAAN — Nostr Agentic Archiving Node | Archive Search"
   : document.title;
 export function restoreReader() {
   const match =
     /^\/archive\/([0-9a-f]{64})(?:\/mirror\/([1-9]\d{0,4}))?$/i.exec(
-      location.pathname,
+      readerPath(),
     );
   if (!match) {
     if (dialog.open) dialog.close();
@@ -374,6 +375,6 @@ dialog.onclose = () => {
   resolving = false;
   document.title = initialTitle;
   if (history.state?.reader) history.back();
-  else if (location.pathname.startsWith("/archive/"))
-    history.replaceState(null, "", "/");
+  else if (readerPath().startsWith("/archive/"))
+    history.replaceState(null, "", homeLink());
 };

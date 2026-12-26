@@ -3,8 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/site"
 case "${1:-}" in
-  viewer|node) mode=$1; shift ;;
-  *) printf '%s\n' 'Usage: ./naan viewer | ./naan node [--dry-run | --publish]' ; exit 1 ;;
+  viewer|nsite|node) mode=$1; shift ;;
+  *) printf '%s\n' 'Usage: ./naan viewer | ./naan nsite | ./naan node [--dry-run | --publish]' ; exit 1 ;;
 esac
 if ! command -v npm >/dev/null || ! node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 24 ? 1 : 0)'; then
   echo 'Install Node.js 24 or newer with npm from https://nodejs.org/' >&2
@@ -13,6 +13,11 @@ fi
 if ! cmp -s package-lock.json node_modules/.naan-lock; then
   npm ci --no-fund --no-audit
   cp package-lock.json node_modules/.naan-lock
+fi
+if [[ $mode == nsite ]]; then
+  npm run build:nsite
+  echo 'Static viewer ready in site/nsite/dist. Nothing published.'
+  exit 0
 fi
 if [[ $mode == viewer ]]; then
   export PORT="${PORT:-4173}"

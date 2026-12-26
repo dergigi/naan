@@ -10,17 +10,20 @@ if (
   origin.hash
 )
   throw Error("NAAN_ORIGIN must be the public http(s) origin of the viewer.");
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  base: mode === "nsite" ? "./" : "/",
   plugins: [
     {
       name: "naan-origin",
       transformIndexHtml(html) {
         return html.replaceAll(
           "https://naan.dergigi.com/",
-          origin.origin + "/",
+          mode === "nsite" && !process.env.NAAN_ORIGIN
+            ? "./"
+            : origin.origin + "/",
         );
       },
     },
   ],
-  build: { outDir: "dist" },
-});
+  build: { outDir: mode === "nsite" ? "nsite/dist" : "dist" },
+}));
