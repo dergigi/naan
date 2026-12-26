@@ -1,6 +1,6 @@
 import wand from "@fortawesome/fontawesome-free/svgs/solid/wand-magic-sparkles.svg?raw";
 import undoIcon from "@fortawesome/fontawesome-free/svgs/solid/rotate-left.svg?raw";
-import linkIcon from "@fortawesome/fontawesome-free/svgs/solid/link.svg?raw";
+import clipboardIcon from "@fortawesome/fontawesome-free/svgs/regular/clipboard.svg?raw";
 import checkIcon from "@fortawesome/fontawesome-free/svgs/solid/check.svg?raw";
 import { query, variants, identity, relays } from "./archive.js";
 const $ = (s) => document.querySelector(s);
@@ -86,7 +86,7 @@ let copyTimer;
 const copy = $("#copy-link");
 function setCopied(copied) {
   clearTimeout(copyTimer);
-  copy.firstElementChild.innerHTML = copied ? checkIcon : linkIcon;
+  copy.firstElementChild.innerHTML = copied ? checkIcon : clipboardIcon;
   copy.classList.toggle("success", copied);
   $("#copy-status").textContent = copied ? "Link copied" : "";
 }

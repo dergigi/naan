@@ -126,6 +126,23 @@ try {
   await replay.getByText("Unusual obstruction").click();
   await p.waitForSelector("#undo");
   assert.equal(await replay.locator("aside").count(), 0);
+  for (const width of [320, 375, 980]) {
+    await p.setViewportSize({ width, height: 740 });
+    const buttons = await p
+      .locator(".reader-actions button")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const { x, y, width, height } = node.getBoundingClientRect();
+          return [x, y, width, height];
+        }),
+      );
+    const [[left, top]] = buttons;
+    assert.deepEqual(
+      buttons,
+      [0, 1, 2].map((i) => [left + i * 44, top, 44, 44]),
+    );
+    assert(left + 132 <= width);
+  }
   await p.click("#undo");
   await replay.locator("aside").waitFor();
   await p.selectOption("#mode", "original");

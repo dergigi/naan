@@ -86,8 +86,8 @@
       <p>
         Select a month to narrow results. Blue dates have one capture, gold
         dates have several. Open an archive and choose a capture time to see
-        that version. All dates use UTC. Use the link icon to share the selected
-        capture.
+        that version. All dates use UTC. Use the clipboard icon to share the
+        selected capture.
       </p>
       <p>
         NAAN checks signed receipts from public relays and loads saved HTML from
@@ -137,32 +137,34 @@
           ><button id="show-tools" aria-label="Show archive controls">
             <span></span>
           </button>
-          <div id="view-tools" hidden>
-            <select id="mode" aria-label="Viewing mode">
-              <option value="clean">Clean</option>
-              <option value="reader">Reader</option>
-              <option value="original">Original</option>
-            </select>
+          <div class="reader-actions">
+            <div id="view-tools" hidden>
+              <select id="mode" aria-label="Viewing mode">
+                <option value="clean">Clean</option>
+                <option value="reader">Reader</option>
+                <option value="original">Original</option>
+              </select>
+              <button
+                id="zap"
+                aria-label="Hide an element"
+                title="Hide an element"
+                aria-pressed="false"
+              ></button>
+              <button
+                id="undo"
+                aria-label="Undo last removal"
+                title="Undo last removal"
+                hidden
+              ></button>
+            </div>
             <button
-              id="zap"
-              aria-label="Hide an element"
-              title="Hide an element"
-              aria-pressed="false"
-            ></button>
-            <button
-              id="undo"
-              aria-label="Undo last removal"
-              title="Undo last removal"
-              hidden
-            ></button>
+              id="copy-link"
+              title="Copy link to this capture"
+              aria-label="Copy link to this capture"
+            >
+              <span aria-hidden="true"></span>
+            </button>
           </div>
-          <button
-            id="copy-link"
-            title="Copy link to this capture"
-            aria-label="Copy link to this capture"
-          >
-            <span aria-hidden="true"></span>
-          </button>
           <span id="copy-status" role="status"></span>
         </div>
         <div class="tool-tray">

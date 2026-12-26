@@ -963,22 +963,6 @@ iframe {
 #reader.compact #video-title {
   display: none;
 }
-#copy-link {
-  display: grid;
-  place-items: center;
-  height: 44px;
-  flex: 0 0 44px;
-  color: var(--blue);
-  border-radius: 8px;
-}
-#copy-link svg {
-  display: block;
-  width: 20px;
-  height: 20px;
-}
-#copy-link:hover {
-  background: #e2ebf8;
-}
 #copy-link.success {
   color: #177344;
 }
@@ -989,20 +973,19 @@ iframe {
   overflow: hidden;
   clip-path: inset(50%);
 }
-#reader.compact #copy-link,
+#reader.compact .reader-actions,
 #reader.resolving .tool-tray,
 #reader.resolving .address > :not(#back) {
   display: none;
 }
+.reader-actions,
 #view-tools {
   display: flex;
   align-items: center;
-  gap: 4px;
-}
-#reader.compact #view-tools {
-  display: none;
+  flex: none;
 }
 #mode {
+  margin-inline-end: 4px;
   font: 600 14px system-ui;
   color: var(--ink);
   background: white;
@@ -1011,22 +994,23 @@ iframe {
   height: 36px;
   border-radius: 6px;
 }
-#view-tools button {
+.reader-actions button {
   display: grid;
   place-items: center;
   color: var(--blue);
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 8px;
 }
-#view-tools svg {
-  width: 18px;
-  height: 18px;
+.reader-actions svg {
+  display: block;
+  width: 20px;
+  height: 20px;
 }
-#view-tools button:hover {
+.reader-actions button:hover {
   background: #e2ebf8;
 }
-#view-tools button[aria-pressed="true"] {
+.reader-actions button[aria-pressed="true"] {
   color: var(--ink);
   background: #ffcf61;
 }
@@ -1038,8 +1022,8 @@ iframe {
   border-radius: 5px;
 }
 @media (max-width: 420px) {
-  #view-tools {
-    gap: 0;
+  #mode {
+    margin-inline-end: 0;
   }
   .address a {
     padding-inline: 6px;
