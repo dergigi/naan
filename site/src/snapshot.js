@@ -121,7 +121,7 @@ async function read(response) {
   return bytes;
 }
 
-export async function retrieve({ hash, mirrors }, signal, progress) {
+export async function retrieve({ hash, mirrors, source }, signal, progress) {
   let problem = "No accessible HTTPS mirror";
   for (const [index, url] of mirrors.entries()) {
     signal.throwIfAborted();
@@ -134,24 +134,28 @@ export async function retrieve({ hash, mirrors }, signal, progress) {
         signal: AbortSignal.any([signal, AbortSignal.timeout(14000)]),
       });
       const bytes = await read(response);
-      if (hash) {
+      const expected =
+        hash ||
+        new URL(url).pathname.match(/\/([0-9a-f]{64})(?:\.[^/]*)?$/i)?.[1];
+      if (expected) {
         const digest = await crypto.subtle.digest("SHA-256", bytes);
         const actual = Array.from(new Uint8Array(digest), (n) =>
           n.toString(16).padStart(2, "0"),
         ).join("");
-        if (hash.toLowerCase() !== actual)
+        if (expected.toLowerCase() !== actual)
           throw Error("File does not match the receipt");
       }
-      if (bytes[0] === 80 && bytes[1] === 75)
-        throw Error("This ZIP archive needs a separate viewer");
-      const html = new TextDecoder().decode(bytes);
+      const html =
+        bytes[0] === 80 && bytes[1] === 75
+          ? await (await import("./bundle.js")).unpack(bytes, source, signal)
+          : new TextDecoder().decode(bytes);
       if (
         !/<(?:!doctype html|html|head|body|title|main|article|div|p)\b/i.test(
           html,
         )
       )
         throw Error("The saved file is not HTML");
-      return { html, host: new URL(url).hostname };
+      return { html, host: new URL(url).hostname, verified: !!expected };
     } catch (err) {
       signal.throwIfAborted();
       if (err.name === "Error" && err.message !== "Mirror unavailable")

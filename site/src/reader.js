@@ -100,7 +100,7 @@ function show(item) {
       return;
     }
     const { retrieve, staticHTML } = await import("./snapshot.js");
-    const { html, host } = await retrieve(item, signal, (n) => {
+    const { html, host, verified } = await retrieve(item, signal, (n) => {
       $("#loading p").textContent =
         "Loading archive from mirror " + n + " of " + item.mirrors.length + "…";
     });
@@ -113,7 +113,7 @@ function show(item) {
     dialog.append(frame);
     $("#loading").hidden = true;
     $("#verification").textContent =
-      (item.hash ? "SHA-256 verified" : "No file hash") + " · " + host;
+      (verified ? "SHA-256 verified" : "No file hash") + " · " + host;
   }
   load().catch((error) => {
     if (signal.aborted) return;
