@@ -2,7 +2,8 @@ import wand from "@fortawesome/fontawesome-free/svgs/solid/wand-magic-sparkles.s
 import undoIcon from "@fortawesome/fontawesome-free/svgs/solid/rotate-left.svg?raw";
 import copyIcon from "./icon-copy.svg?raw";
 import checkIcon from "@fortawesome/fontawesome-free/svgs/solid/check.svg?raw";
-import { query, variants, identity, relays } from "./archive.js";
+import { verifyEvent } from "nostr-tools/pure";
+import { parse, query, variants, identity, relays } from "./archive.js";
 const $ = (s) => document.querySelector(s);
 const dialog = $("#reader"),
   versions = $("#versions"),
@@ -105,7 +106,8 @@ copy.onclick = async () => {
 function show(item) {
   const mirror =
     item.mirrorIndex === undefined ? "" : "/mirror/" + (item.mirrorIndex + 1);
-  history.replaceState(history.state, "", "#archive/" + item.e.id + mirror);
+  history.replaceState(history.state, "", "/archive/" + item.e.id + mirror);
+  document.title = item.title + " · NAAN";
   setCopied(false);
   dialog.classList.remove("resolving");
 
@@ -306,9 +308,12 @@ function stop() {
   dialog.querySelector("iframe, video")?.remove();
 }
 
+const initialTitle = location.pathname.startsWith("/archive/")
+  ? "NAAN — Nostr Agentic Archiving Node | Archive Search"
+  : document.title;
 export function restoreReader() {
-  const match = /^#archive\/([0-9a-f]{64})(?:\/mirror\/([1-9]\d{0,4}))?$/i.exec(
-    location.hash,
+  const match = /^\/archive\/([0-9a-f]{64})(?:\/mirror\/([1-9]\d{0,4}))?$/i.exec(
+    location.pathname,
   );
   if (!match) {
     if (dialog.open) dialog.close();
@@ -328,19 +333,32 @@ export function restoreReader() {
     $("#loading p").textContent = message;
     $("#retry").hidden = false;
   }
+  function found(item) {
+    cancel?.();
+    if (match[2]) {
+      const index = Number(match[2]) - 1;
+      if (!item.mirrors[index])
+        return fail("This receipt does not list that mirror.");
+      item = { ...item, mirrorIndex: index, mirrors: [item.mirrors[index]] };
+    }
+    resolving = false;
+    openReader(item, []);
+  }
+  const embedded = document.body.dataset.receipt;
+  delete document.body.dataset.receipt;
+  if (embedded) {
+    let item;
+    try {
+      const event = JSON.parse(embedded);
+      if (event.id === id && verifyEvent(event)) item = parse(event);
+    } catch {
+      /* Fetch a fresh receipt below. */
+    }
+    if (item) return found(item);
+  }
   cancel = query(
     "",
-    (item) => {
-      cancel();
-      if (match[2]) {
-        const index = Number(match[2]) - 1;
-        if (!item.mirrors[index])
-          return fail("This receipt does not list that mirror.");
-        item = { ...item, mirrorIndex: index, mirrors: [item.mirrors[index]] };
-      }
-      resolving = false;
-      openReader(item, []);
-    },
+    found,
     () => {
       if (++finished === relays.length)
         fail("Could not find this capture on the available relays.");
@@ -353,7 +371,8 @@ dialog.onclose = () => {
   if (dialog.open) return;
   stop();
   resolving = false;
+  document.title = initialTitle;
   if (history.state?.reader) history.back();
-  else if (location.hash.startsWith("#archive/"))
-    history.replaceState(null, "", location.pathname + location.search);
+  else if (location.pathname.startsWith("/archive/"))
+    history.replaceState(null, "", "/");
 };

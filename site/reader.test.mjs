@@ -155,13 +155,13 @@ try {
     /article about cookies/,
   );
   assert.equal(await popup.count(), 0);
-  assert.equal(new URL(p.url()).hash, "#archive/" + events[2].id);
+  assert.equal(new URL(p.url()).pathname, "/archive/" + events[2].id);
   await p.click("#newer");
   await check(4);
   await p.selectOption("#mode", "reader");
   await p.getByText("No article found. Showing Clean view.").waitFor();
   assert.equal(await p.inputValue("#mode"), "clean");
-  assert.equal(new URL(p.url()).hash, "#archive/" + events[3].id);
+  assert.equal(new URL(p.url()).pathname, "/archive/" + events[3].id);
   await p.click("#older");
   await check(3);
   await p.click("#newer");
@@ -229,7 +229,10 @@ try {
   await check(4);
   assert.match(await p.locator("#verification").innerText(), /mirror\.invalid/);
   const share = p.url();
-  assert.equal(new URL(share).hash, "#archive/" + events[3].id + "/mirror/2");
+  assert.equal(
+    new URL(share).pathname,
+    "/archive/" + events[3].id + "/mirror/2",
+  );
   await p.click("#back");
   assert(await row.locator(".receipt").isVisible());
   assert.equal(downloads, 0);
@@ -290,7 +293,12 @@ try {
   await check(4);
   assert.match(await p.locator("#verification").innerText(), /mirror\.invalid/);
   await p.click("#back");
-  await p.waitForURL((u) => !u.hash);
+  await p.waitForURL((u) => !u.hash && u.pathname === "/");
+  await p.goto(new URL("/archive/" + events[3].id, share).href);
+  await check(4);
+  assert.equal(new URL(p.url()).pathname, "/archive/" + events[3].id);
+  await p.click("#back");
+  await p.waitForURL((u) => u.pathname === "/" && !u.hash);
   await p.goto(share.replace(events[3].id, "0".repeat(64)));
   await p.waitForSelector("#retry");
   assert.equal(await p.locator("iframe").count(), 0);
