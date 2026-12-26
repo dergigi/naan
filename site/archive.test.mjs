@@ -41,3 +41,36 @@ test("cancel ignores late frames and closed subscriptions count as failures", ()
     relays.map(() => false),
   );
 });
+
+import { staticHTML, retrieve } from "./src/snapshot.js";
+test("static replay preserves layout but drops active markup and navigation", () => {
+  const html = staticHTML(
+    '<html><head id=test><meta http-equiv=refresh content="0;url=https://example.com"><style>p{color:red}</style></head><body onload="bad()"><p>Hello</p><img src="data:image/png;base64,AA"><a href="https://example.com">link</a><script>bad()</script><iframe srcdoc="bad"></iframe></body></html>',
+  );
+  assert.match(html, /head><meta http-equiv="Content-Security-Policy"/);
+  assert.match(html, /color:red/);
+  assert.match(html, /data:image/);
+  assert.doesNotMatch(html, /refresh|bad\(|example.com|<script|<iframe/);
+});
+test("attachments render from the first mirror that matches the receipt", async (t) => {
+  const body = "<html>Saved page</html>";
+  const hash = Buffer.from(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body)),
+  ).toString("hex");
+  const mirrors = ["https://first.invalid/a", "https://second.invalid/a"];
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (url) =>
+      new Response(url === mirrors[0] ? "<html>Wrong</html>" : body, {
+        headers: { "Content-Disposition": "attachment" },
+      }),
+  );
+  const result = await retrieve(
+    { hash, mirrors },
+    new AbortController().signal,
+    () => {},
+  );
+  assert.equal(result.html, body);
+  assert.equal(result.host, "second.invalid");
+});
