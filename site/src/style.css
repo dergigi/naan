@@ -38,7 +38,6 @@ select {
   padding: 0;
 }
 button,
-summary,
 select {
   cursor: pointer;
 }
@@ -47,8 +46,7 @@ button:disabled {
   cursor: default;
 }
 button:not(:disabled):hover,
-a:hover,
-summary:hover {
+a:hover {
   color: var(--blue);
   text-decoration: underline;
 }
@@ -259,34 +257,55 @@ select {
   color: var(--muted);
 }
 article {
-  display: grid;
-  grid-template-columns: 125px 1fr auto;
-  gap: 18px;
-  align-items: start;
-  padding: 22px 0;
+  padding: 23px 0 17px;
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
-article:hover h2 button {
-  color: var(--blue);
+.meta,
+.actions,
+.receipt-toggle,
+.identifier,
+.identifier dd,
+.receipt h3,
+.mirror {
+  display: flex;
+  align-items: center;
+}
+.meta {
+  gap: 14px;
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+.source {
+  font-weight: 650;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.source::after,
+.mirror::after {
+  content: " ↗";
+  font-weight: 400;
 }
 time {
-  font-size: 15px;
-  font-weight: 650;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  padding-top: 3px;
 }
 time small {
-  display: block;
-  color: var(--muted);
-  font-weight: 400;
+  font-size: inherit;
+  margin-left: 8px;
 }
 h2 {
   font:
-    600 23px/1.22 Charter,
+    600 24px/1.23 Charter,
     Georgia,
     serif;
   margin: 0 0 6px;
+}
+article h2 {
+  max-width: 780px;
 }
 h2 button {
   text-align: left;
@@ -294,37 +313,195 @@ h2 button {
 h2 a {
   color: inherit;
 }
-.source,
-summary {
-  font-size: 14px;
-}
-summary {
-  color: var(--muted);
-}
-details {
-  display: inline-block;
-  margin-left: 18px;
-}
-details[open] {
-  display: block;
-  margin: 10px 0 0;
-  padding: 12px;
-  background: var(--pale);
-  font-size: 14px;
-}
-details a {
-  display: block;
-  margin: 7px 0;
+.actions {
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 8px;
 }
 .open {
-  padding: 8px 0;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  background: var(--pale);
   color: var(--blue);
   font-size: 15px;
   font-weight: 650;
+  border-radius: 7px;
+  padding: 0 16px;
+  white-space: nowrap;
 }
-.open:after {
-  content: " ›";
-  font-size: 19px;
+.open::after,
+.receipt-toggle::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+  margin-left: 9px;
+}
+a.open::after {
+  display: none;
+}
+.receipt-toggle {
+  min-height: 44px;
+  font-size: 14px;
+  gap: 9px;
+  color: var(--muted);
+}
+.receipt-toggle::before {
+  transform: rotate(135deg);
+  margin: 0 1px 4px 3px;
+}
+.receipt-toggle[aria-expanded="true"]::before {
+  transform: rotate(-45deg);
+  margin: 4px 1px 0 3px;
+}
+.receipt-toggle span {
+  font-weight: 650;
+  color: var(--ink);
+}
+.receipt-toggle small {
+  font-size: 13px;
+}
+.receipt {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 26px;
+  margin-top: 12px;
+  padding: 20px 24px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f8fafc;
+  font-size: 14px;
+}
+.receipt section {
+  min-width: 0;
+}
+.receipt h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  justify-content: space-between;
+}
+.receipt h3 small {
+  font-weight: 500;
+  color: var(--muted);
+}
+.original {
+  display: block;
+  margin-bottom: 16px;
+}
+.mirror {
+  min-height: 44px;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mirror + .mirror,
+.identifier + .identifier {
+  border-top: 1px solid #e1e7ef;
+}
+.proof {
+  border-left: 1px solid var(--line);
+  padding-left: 26px;
+}
+.identifier {
+  justify-content: space-between;
+  gap: 10px;
+  position: relative;
+}
+.identifier dt {
+  font-weight: 500;
+  color: var(--muted);
+}
+.identifier dd,
+.receipt dl {
+  margin: 0;
+}
+.identifier dd {
+  min-width: 0;
+  flex: 1;
+  justify-content: flex-end;
+}
+.identifier code {
+  font:
+    13px/1.5 ui-monospace,
+    Menlo,
+    monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 20ch;
+}
+.copy {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  margin-right: -10px;
+  color: var(--blue);
+}
+.copy::before,
+.copy::after {
+  position: absolute;
+  content: "";
+  width: 11px;
+  height: 13px;
+  border: 1.6px solid currentColor;
+  border-radius: 3px;
+  top: 11px;
+  left: 13px;
+}
+.copy::after {
+  top: 16px;
+  left: 18px;
+  background: #f8fafc;
+}
+.copied:not(:empty) {
+  position: absolute;
+  right: 34px;
+  background: var(--ink);
+  color: white;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+.full .identifier {
+  display: block;
+  padding: 9px 0;
+}
+.full .identifier dd {
+  justify-content: space-between;
+}
+.full .identifier code {
+  white-space: normal;
+  max-width: none;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.expand {
+  color: var(--blue);
+  font-weight: 600;
+  min-height: 44px;
+}
+@media (min-width: 721px) {
+  article {
+    position: relative;
+  }
+  article h2 {
+    width: calc(100% - 180px);
+  }
+  .open {
+    position: absolute;
+    top: 38px;
+    right: 0;
+  }
+  .actions {
+    margin-top: 0;
+  }
+  article {
+    padding-bottom: 10px;
+  }
 }
 #more,
 footer {
@@ -523,29 +700,43 @@ iframe {
     font-size: 12px;
   }
   article {
-    grid-template-columns: 1fr auto;
-    gap: 6px;
-    padding: 16px 0;
-    align-items: center;
+    padding: 18px 0 16px;
   }
-  article > div {
-    grid-column: 1/-1;
-    grid-row: 1;
+  .meta {
+    font-size: 13px;
+    gap: 10px;
+    justify-content: space-between;
   }
   h2 {
     font-size: 21px;
+    line-height: 1.26;
   }
-  time,
-  time small {
-    font-size: 13px;
+  .open {
+    padding: 0 12px;
+    font-size: 14px;
   }
-  time small {
-    display: inline;
-    margin-left: 6px;
+  .receipt-toggle {
+    display: grid;
+    grid-template-columns: 16px auto;
+    text-align: left;
+    gap: 0 6px;
+    line-height: 1.4;
   }
-  details {
-    display: block;
-    margin: 4px 0 0;
+  .receipt-toggle::before {
+    grid-row: span 2;
+  }
+  .receipt {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 14px 15px 4px;
+  }
+  .proof {
+    border: 0;
+    border-top: 1px solid var(--line);
+    padding: 14px 0 0;
+  }
+  .receipt h3 {
+    font-size: 14px;
   }
   .toolbar {
     padding: 5px 3%;

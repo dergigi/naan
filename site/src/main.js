@@ -70,43 +70,98 @@ const challenge = (title) =>
 function open(item) {
   openReader(item, [...feed.values(), ...historyItems.values()]);
 }
-function card(item) {
-  const { e, source, title, mirrors, date, hash, size, requester } = item;
-  const row = node(list, "article", "");
-  const time = node(row, "time", day(date));
-  time.dateTime = date.toISOString();
-  node(time, "small", date.toISOString().slice(11, 19) + " UTC");
-  const body = node(row, "div", "");
-  const heading = node(body, "h2", "");
-  if (item.video) link(heading, mirrors[0], title);
-  else node(heading, "button", title).onclick = () => open(item);
-  if (source) link(body, source, new URL(source).hostname + " ↗", "source");
-  if (challenge(title))
-    node(body, "p", "This capture may contain a challenge page.");
-  const details = node(body, "details", "");
-  node(
-    details,
-    "summary",
-    "Receipt · " +
-      mirrors.length +
-      (mirrors.length === 1 ? " copy" : " copies") +
-      (size > 0 && Number.isFinite(size)
-        ? " · " + (size / 1048576).toFixed(2) + " MB"
-        : ""),
-  );
-  if (source) link(details, source, source);
-  for (const url of mirrors)
-    link(details, url, "Mirror · " + new URL(url).hostname + " ↗");
-  node(details, "p", date.toUTCString() + " · Kind " + e.kind);
+function identifier(container, label, value, expand) {
+  const line = node(container, "div", "", "identifier");
+  node(line, "dt", label);
+  const field = node(line, "dd", "");
+  const code = node(field, "code", value);
+  const copy = node(field, "button", "", "copy");
+  copy.setAttribute("aria-label", "Copy " + label);
+  copy.title = "Copy " + label;
+  const status = node(field, "span", "", "copied");
+  status.setAttribute("role", "status");
+  let timer;
+  copy.onclick = async () => {
+    clearTimeout(timer);
+    try {
+      await navigator.clipboard.writeText(value);
+      status.textContent = "Copied";
+    } catch {
+      expand(true);
+      const selection = window.getSelection();
+      selection.selectAllChildren(code);
+      status.textContent = "Select and copy";
+    }
+    timer = setTimeout(() => (status.textContent = ""), 1800);
+  };
+}
+function receipt(panel, { e, source, mirrors, requester, hash }) {
+  const files = node(panel, "section", "", "files");
+  if (source) {
+    node(files, "h3", "Original page");
+    link(files, source, source, "original");
+  }
+  node(files, "h3", "File mirrors");
+  for (const url of mirrors) link(files, url, new URL(url).hostname, "mirror");
+  const ids = node(panel, "section", "", "proof");
+  const heading = node(ids, "h3", "Nostr receipt");
+  node(heading, "small", "Kind " + e.kind);
+  const fields = node(ids, "dl", "");
   for (const [label, value] of Object.entries({
     Publisher: e.pubkey,
     Requester: requester,
-    Event: e.id,
+    "Event ID": e.id,
     "SHA-256": hash,
-  }))
-    if (value) node(details, "p", label + " " + value);
-  if (item.video) link(row, mirrors[0], "Open video ↗", "open");
-  else node(row, "button", "Open archive", "open").onclick = () => open(item);
+  })) {
+    if (value) identifier(fields, label, value, expand);
+  }
+  const toggle = node(ids, "button", "Show full values", "expand");
+  toggle.setAttribute("aria-expanded", "false");
+  function expand(full) {
+    fields.classList.toggle("full", full);
+    toggle.textContent = full ? "Shorten values" : "Show full values";
+    toggle.setAttribute("aria-expanded", String(full));
+  }
+  toggle.onclick = () => expand(!fields.classList.contains("full"));
+}
+function card(item) {
+  const { e, source, title, mirrors, date, size } = item;
+  const row = document.createElement("article");
+  row.dataset.id = e.id;
+  const meta = node(row, "div", "", "meta");
+  if (source) link(meta, source, new URL(source).hostname, "source");
+  const time = node(meta, "time", day(date));
+  time.dateTime = date.toISOString();
+  node(time, "small", date.toISOString().slice(11, 19) + " UTC");
+  const heading = node(row, "h2", "");
+  if (item.video) link(heading, mirrors[0], title);
+  else node(heading, "button", title).onclick = () => open(item);
+  if (challenge(title))
+    node(row, "p", "This capture may contain a challenge page.");
+  const actions = node(row, "div", "", "actions");
+  const toggle = node(actions, "button", "", "receipt-toggle");
+  node(toggle, "span", "Receipt");
+  const summary =
+    mirrors.length +
+    (mirrors.length === 1 ? " copy" : " copies") +
+    (size > 0 && Number.isFinite(size)
+      ? " · " + (size / 1048576).toFixed(2) + " MB"
+      : "");
+  node(toggle, "small", summary);
+  if (item.video) link(actions, mirrors[0], "Open video ↗", "open");
+  else
+    node(actions, "button", "Open archive", "open").onclick = () => open(item);
+  const panel = node(row, "div", "", "receipt");
+  panel.id = "receipt-" + e.id;
+  panel.hidden = true;
+  toggle.setAttribute("aria-controls", panel.id);
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.onclick = () => {
+    if (!panel.childElementCount) receipt(panel, item);
+    panel.hidden = !panel.hidden;
+    toggle.setAttribute("aria-expanded", String(!panel.hidden));
+  };
+  return row;
 }
 function render() {
   const text = lookup ? "" : input.value.trim().toLowerCase();
@@ -164,15 +219,19 @@ function render() {
     (!waiting && ok && ok < relays.length
       ? " Coverage may be incomplete."
       : "");
-  const opened = new Set(
-    [...list.querySelectorAll("details[open]")].map((d) => d.dataset.id),
+  // Keep open receipts, selections and focus intact as relay responses arrive.
+  const cards = new Map(
+    [...list.querySelectorAll("article")].map((row) => [row.dataset.id, row]),
   );
-  list.replaceChildren();
-  for (const item of rows.slice(0, limit)) card(item);
-  list.querySelectorAll("details").forEach((d, i) => {
-    d.dataset.id = rows[i].e.id;
-    d.open = opened.has(d.dataset.id);
-  });
+  list.querySelector(".empty")?.remove();
+  let cursor = list.firstElementChild;
+  for (const item of rows.slice(0, limit)) {
+    const row = cards.get(item.e.id) ?? card(item);
+    if (row === cursor) cursor = cursor.nextElementSibling;
+    else list.insertBefore(row, cursor);
+    cards.delete(item.e.id);
+  }
+  for (const row of cards.values()) row.remove();
   $("#more").hidden = rows.length <= limit;
   if (!rows.length)
     node(
