@@ -11,7 +11,9 @@ sed -i.bak '/^export PATH=/d' "$BOX"/*.sh
 cat > "$BOX/nak" <<'SH'
 #!/usr/bin/env bash
 if [[ $2 == wss:* ]]; then
-  cat >> "$BOX/events"
+  read -r event
+  if [[ $(jq -r .kind <<< "$event") == "${REJECT:-none}" ]]; then exit 123; fi
+  echo "$event" >> "$BOX/events"
 elif [[ $2 == --kind || $2 == -k ]]; then
   exec "$REAL_NAK" "$@"
 else
@@ -42,3 +44,7 @@ grep -F "Event:    $id" "$BOX/log"
 test -f "$OTS_DIR/$id.ots"
 if TITLE='Just a moment...' bash "$BOX/archive-url.sh" https://fixture.invalid > "$BOX/log"; then exit 1; fi
 test "$(wc -l < "$BOX/events")" -eq 2
+REJECT=30041 bash "$BOX/archive-url.sh" https://fixture.invalid > "$BOX/log"
+grep -q '^30041: *failed' "$BOX/log"
+grep -q '^OTS: *pending' "$BOX/log"
+if REJECT=4554 bash "$BOX/archive-url.sh" https://fixture.invalid > "$BOX/log"; then exit 1; fi

@@ -272,12 +272,16 @@ if [ -n "$HTREE_ROOT" ]; then
   TAG_ARGS_30041+=(-t "hashtree=$HTREE_ROOT")
 fi
 
-[ -n "$NSEC" ] || exit 1
-SIGNED=$(NOSTR_SECRET_KEY="$NSEC" nak event -k 30041 "${TAG_ARGS_30041[@]}" --ts "$TIMESTAMP" -c "" </dev/null)
-EVENT_ID_30041=$(jq -er '.id | select(test("^[a-f0-9]{64}$"))' <<< "$SIGNED")
-nak event "${RELAYS[@]}" <<< "$SIGNED"
-
-echo "  Kind 30041 event: $EVENT_ID_30041"
+# The primary receipt is already published. A secondary relay rejection
+# must not skip its timestamp or report the capture itself as failed.
+if SIGNED=$(NOSTR_SECRET_KEY="$NSEC" nak event -k 30041 "${TAG_ARGS_30041[@]}" --ts "$TIMESTAMP" -c "" </dev/null) &&
+   EVENT_ID_30041=$(jq -er '.id | select(test("^[a-f0-9]{64}$"))' <<< "$SIGNED") &&
+   nak event "${RELAYS[@]}" <<< "$SIGNED"; then
+  echo "  Kind 30041 event: $EVENT_ID_30041"
+else
+  EVENT_ID_30041=failed
+  echo "  WARNING: Announcement failed. Receipt $EVENT_ID was published." >&2
+fi
 
 # Publish NIP-71 video event (kind 34235/34236) for video archives
 NIP71_EVENT_ID=""

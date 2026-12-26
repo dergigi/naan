@@ -19,11 +19,12 @@ STATE_DIR="${STATE_DIR:-$WORKSPACE_DIR/.archive-reaction-state}"
 # shellcheck source=relay-discovery.sh
 source "$SCRIPT_DIR/relay-discovery.sh"
 
-SEED_RELAYS=("wss://relay.damus.io" "wss://relay.primal.net" "wss://nos.lol" "wss://wot.dergigi.com" "wss://haven.dergigi.com" "wss://relay.dergigi.com")
+SEED_RELAYS=("wss://relay.nostr.net" "wss://relay.damus.io" "wss://relay.primal.net" "wss://nos.lol" "wss://wot.dergigi.com" "wss://haven.dergigi.com" "wss://relay.dergigi.com")
 
 MAX_ARCHIVES_PER_RUN=${MAX_ARCHIVES:-3}
 MAX_AGE_SECONDS=${MAX_AGE_SECONDS:-1800}
 QUERY_LIMIT=${QUERY_LIMIT:-100}
+QUERY_TIMEOUT=${QUERY_TIMEOUT:-30}
 REACTION_KIND=17
 ARCHIVE_EMOJI="📚"
 
@@ -157,7 +158,7 @@ for relay in "${RELAYS[@]}"; do
   fi
 
   if [ "$ALL_AUTHORS" = true ]; then
-    if NEW_REACTIONS=$(nak req "${query_args[@]}" "$relay" 2>/dev/null); then
+    if NEW_REACTIONS=$(timeout "$QUERY_TIMEOUT" nak req "${query_args[@]}" "$relay" 2>/dev/null); then
       QUERY_SUCCESS_COUNT=$((QUERY_SUCCESS_COUNT + 1))
       if [ -n "$NEW_REACTIONS" ]; then
         REACTIONS="$REACTIONS
@@ -169,7 +170,7 @@ $NEW_REACTIONS"
     fi
   else
     for author in "${AUTHORS[@]}"; do
-      if NEW_REACTIONS=$(nak req "${query_args[@]}" -a "$author" "$relay" 2>/dev/null); then
+      if NEW_REACTIONS=$(timeout "$QUERY_TIMEOUT" nak req "${query_args[@]}" -a "$author" "$relay" 2>/dev/null); then
         QUERY_SUCCESS_COUNT=$((QUERY_SUCCESS_COUNT + 1))
         if [ -n "$NEW_REACTIONS" ]; then
           REACTIONS="$REACTIONS

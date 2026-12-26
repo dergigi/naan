@@ -192,13 +192,24 @@ fi
 echo "[Monitor] Querying mentions since $(date -u -d @"$SINCE_TS" '+%Y-%m-%d %H:%M:%S UTC' 2>/dev/null || echo "$SINCE_TS")..."
 
 MENTIONS=""
+RESPONSES=0
 for relay in "${RELAYS_ARRAY[@]}"; do
-  NEW_MENTIONS=$(timeout 12 nak req -k 1 -t p="$NODE_PUBKEY" --since "$SINCE_TS" --limit 20 "$relay" 2>/dev/null || true)
+  if NEW_MENTIONS=$(timeout 12 nak req -k 1 -t p="$NODE_PUBKEY" --since "$SINCE_TS" --limit 20 "$relay" </dev/null 2>/dev/null); then
+    RESPONSES=$((RESPONSES + 1))
+  else
+    echo "[Warn] Mention query failed on $relay" >&2
+    continue
+  fi
   if [ -n "$NEW_MENTIONS" ]; then
     MENTIONS="$MENTIONS
 $NEW_MENTIONS"
   fi
 done
+
+if [ "$RESPONSES" -eq 0 ]; then
+  echo "[Error] All mention queries failed" >&2
+  exit 1
+fi
 
 if [ -z "$(echo "$MENTIONS" | tr -d '[:space:]')" ]; then
   echo "[Monitor] No mentions found"
