@@ -472,13 +472,13 @@ while IFS= read -r event_json <&3; do
   if [ "$EXISTING" -gt 0 ]; then
     echo "[Skip] URL already archived ($EXISTING existing archives)"
     # Still reply with the existing archive info
-    EXISTING_EVENT=$(timeout 12 nak req -k 4554 -t r="$TARGET_URL" --limit 1 wss://relay.nostr.net "${RELAYS[@]}" < /dev/null 2>/dev/null | head -1 || true)
+    EXISTING_EVENT=$(timeout 12 nak req -k 4554 -k 30041 -t r="$TARGET_URL" --limit 1 wss://relay.nostr.net "${RELAYS[@]}" < /dev/null 2>/dev/null | head -1 || true)
     if [ -n "$EXISTING_EVENT" ]; then
       EX_HASH=$(echo "$EXISTING_EVENT" | jq -r '[.tags[] | select(.[0]=="x") | .[1]] | first // "unknown"')
       EX_URL=$(echo "$EXISTING_EVENT" | jq -r '[.tags[] | select(.[0]=="url") | .[1]] | first // ""')
       EX_ID=$(echo "$EXISTING_EVENT" | jq -r '.id')
 
-      REPLY="Already archived!\n\n${EX_URL}\n\nsha256: ${EX_HASH}\nnostr:${EX_ID}"
+      REPLY="Already archived!\n\n${EX_URL}\n\nsha256: ${EX_HASH}\nReceipt: ${EX_ID}"
 
       if [ "$DRY_RUN" = true ]; then
         echo "[DRY RUN] Would reply: $REPLY"

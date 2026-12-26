@@ -7,7 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Search by title, domain, publisher or hash, submit URLs for snapshot history, and inspect relay status, signed event IDs and mirror links.
+
+### Changed
+
+- Replace broad discovery and per-profile subscriptions with bounded requests to four relays. Show UTC month filters and paginated results in place of timeline charts, calendar and automatic profile and proof lookups.
+
 ### Fixed
+
+- Read both 4554 and 30041 archives, budget video results separately, and ignore stale search responses. Distinguish incomplete requests from empty results.
+- Retain recognized challenge captures locally without publishing. Flag existing challenge pages and include receipt IDs in mention replies.
 
 - Isolate captures and skip failed or mismatched Blossom uploads. Keep signing keys out of nak arguments and stamp the exact signed receipt sent to relays.
 - Include relay.nostr.net for archive publication and lookup. Report nsite deployment and timestamp failures.

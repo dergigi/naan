@@ -1,74 +1,69 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>🫓 NAAN — Nostr Archive Index</title>
-  <link rel="stylesheet" href="/src/style.css">
-</head>
-<body>
-  <header>
-    <h1>🫓 <span class="naan">NAAN</span></h1>
-    <p>Nostr Archive Index — kind 4554 events from the decentralized web archive</p>
-  </header>
-
-  <div class="controls">
-    <div class="search-row">
-      <input type="text" id="searchInput" placeholder="Search archives or enter a URL..." />
-      <button id="refreshBtn">Refresh</button>
-    </div>
-    <div class="filter-row" id="filterRow">
-      <button class="filter-btn" data-filter="all">All</button>
-      <button class="filter-btn active" data-filter="pages">Pages</button>
-      <button class="filter-btn" data-filter="videos">Videos</button>
-    </div>
-  </div>
-
-  <div class="stats" id="stats"></div>
-
-  <main>
-    <!-- URL lookup section (shown inline when a URL is searched) -->
-    <div id="lookupSection" class="hidden">
-      <div id="lookupLoading" class="hidden">
-        <div class="loading"><span class="spinner"></span> Searching archives for this URL...</div>
-      </div>
-      <div id="lookupEmpty" class="hidden">
-        <div class="empty">No archives found for this URL</div>
-      </div>
-      <div id="lookupResults" class="hidden">
-        <div id="lookupUrl" class="lookup-url"></div>
-        <div id="lookupSummary" class="lookup-summary"></div>
-        <div id="timeline" class="timeline"></div>
-        <div id="calendarSection" class="calendar-section">
-          <div class="calendar-nav">
-            <button id="calPrev" class="cal-nav-btn">&larr;</button>
-            <span id="calYear" class="cal-year"></span>
-            <button id="calNext" class="cal-nav-btn">&rarr;</button>
-          </div>
-          <div id="calendarGrid" class="calendar-grid"></div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>NAAN — Nostr Archive Index</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <nav>
+          <a class="brand" href="./">NAAN</a
+          ><a href="https://github.com/dergigi/naan">GitHub ↗</a>
+        </nav>
+        <h1>Nostr Archive Index</h1>
+        <form>
+          <input
+            aria-label="Search by title or URL"
+            type="search"
+            placeholder="Title, domain or full URL"
+            autocomplete="off"
+            maxlength="2048"
+          /><button>Search</button>
+        </form>
+        <p>
+          Filter recent results as you type. Submit a URL to search relays for
+          snapshots.
+        </p>
+        <div id="tabs">
+          <button value="pages" aria-pressed="true">Pages</button
+          ><button value="videos">Videos</button
+          ><button value="all">All</button>
         </div>
-        <div id="snapshotList" class="snapshot-list"></div>
       </div>
-    </div>
-
-    <!-- Browse feed (default view) -->
-    <div id="browseView">
-      <div id="globalTimeline" class="global-timeline"></div>
-      <div id="timelineFilter" class="timeline-filter hidden">
-        <span id="timelineFilterLabel"></span>
-        <button id="timelineFilterClear" class="filter-clear">&times; Clear</button>
-      </div>
-      <div id="archiveList" class="archive-list">
-        <div class="loading"><span class="spinner"></span> Querying relays...</div>
-      </div>
-    </div>
-  </main>
-
-  <footer>
-    <p>Powered by <a href="https://applesauce.build">Applesauce</a> + <a href="https://github.com/hzrd149/blossom">Blossom</a> + Nostr · <a href="https://github.com/dergigi/naan">GitHub</a> · <a href="https://nsyte.run">nsyte</a></p>
-    <p>v0.7.0</p>
-  </footer>
-
-  <script type="module" src="/src/main.js"></script>
-</body>
+    </header>
+    <main class="wrap">
+      <section class="bar">
+        <strong id="count"></strong
+        ><select aria-label="Month"></select
+        ><button id="refresh">Refresh</button>
+      </section>
+      <div id="status" role="status">Connecting to Nostr relays…</div>
+      <label id="blocked" hidden
+        ><input type="checkbox" id="include" /> Include possible challenge pages
+        (<span></span>)</label
+      >
+      <div id="list"></div>
+      <button id="more" hidden>Show more</button>
+      <details id="info">
+        <summary>About these results</summary>
+        <p>
+          NAAN reads signed archive receipts and video posts from public Nostr
+          relays. Coverage varies by relay. Dates use UTC. A signature
+          identifies the publisher. It doesn’t guarantee a file is safe or still
+          online.
+        </p>
+        <p>
+          Search sends submitted URLs to the relays below. Leave out private
+          links. If a copy fails, try another mirror under its receipt.
+        </p>
+        <div id="health"></div>
+      </details>
+      <footer>NAAN v0.9.0</footer>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>

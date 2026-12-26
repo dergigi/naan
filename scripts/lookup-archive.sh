@@ -39,12 +39,12 @@ echo "Looking up archives for: $URL"
 echo ""
 
 for RELAY in "${RELAYS[@]}"; do
-  RESULTS=$(nak req -k 4554 -t r="$URL" --limit 10 "$RELAY" 2>/dev/null || true)
+  RESULTS=$(timeout 12 nak req -k 4554 -k 30041 -t r="$URL" --limit 10 "$RELAY" 2>/dev/null || true)
   if [ -n "$RESULTS" ]; then
     echo "=== $RELAY ==="
     echo "$RESULTS" | jq -c '{
-      id: .id[:16],
-      pubkey: .pubkey[:16],
+      id: .id, kind,
+      pubkey: .pubkey,
       created: (.created_at | todate),
       urls: [.tags[] | select(.[0]=="url") | .[1]],
       format: ([.tags[] | select(.[0]=="format") | .[1]] | first // "unknown"),
