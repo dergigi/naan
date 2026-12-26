@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-26
+
+### Added
+
+- Open videos from titles, actions and calendar dates in the timeline reader. Try the next available video mirror when playback fails.
+
+### Changed
+
+- Slide and fade the timeline toolbar when scrolling. Keep Back in place and switch instantly when reduced motion is enabled.
+- Stop video playback when switching captures or returning to results.
+
 ## [0.11.1] - 2026-12-26
 
 ### Fixed
