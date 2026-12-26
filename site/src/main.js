@@ -1,3 +1,4 @@
+import "./requests.js";
 import { timeline } from "./timeline.js";
 import { openReader, day, restoreReader } from "./reader.js";
 import { query, relays, variants, identity } from "./archive.js";
@@ -315,7 +316,7 @@ $("#about").onclick = () => {
   $("#info").showModal();
   $("#info").scrollTop = 0;
 };
-$(".close").onclick = () => $("#info").close();
+$("#info .close").onclick = () => $("#info").close();
 $("#include").onchange = () => {
   reset();
   render();

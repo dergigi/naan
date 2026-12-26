@@ -85,6 +85,14 @@
         />
         <button>Browse history</button>
       </form>
+      <div class="contribute">
+        <button id="request-open" aria-haspopup="dialog">
+          Request an archive
+        </button>
+        <a href="https://github.com/dergigi/naan#quick-start"
+          >Run a node or viewer ↗</a
+        >
+      </div>
       <section id="history" hidden aria-label="Archive activity">
         <div class="range">
           <h1 id="period"></h1>
@@ -211,8 +219,8 @@
             requests.
           </p>
           <p>
-            In a compatible Nostr client, a 📚 reaction to the URL itself (kind
-            17) can request a capture. Each node decides which requests to
+            Choose <strong>Request an archive</strong> to send a public 📚
+            reaction to the URL (kind 17). Each node decides which requests to
             process. You can also
             <a href="https://github.com/dergigi/naan#openclaw-skill"
               >run your own node</a
@@ -243,6 +251,48 @@
           </p>
           <div id="health"></div>
         </details>
+      </div>
+    </dialog>
+    <dialog id="request" aria-labelledby="request-title">
+      <div class="info-heading">
+        <h2 id="request-title">Request an archive</h2>
+        <button class="close" aria-label="Close request">×</button>
+      </div>
+      <div class="info-body">
+        <form id="request-form">
+          <label for="request-url">Public page URL</label>
+          <input
+            id="request-url"
+            type="url"
+            required
+            maxlength="2048"
+            placeholder="https://example.org/article"
+            autocomplete="off"
+            autofocus
+          />
+          <p>
+            Independent nodes can pick up your request and save a copy. Timing
+            and coverage depend on the nodes available.
+          </p>
+          <p class="notice">
+            <strong>This posts the URL publicly on Nostr.</strong> Anyone can
+            see it. Remove private links, access tokens and personal details
+            before sending.
+          </p>
+          <label id="use-signer" hidden
+            ><input type="checkbox" /> Sign with my Nostr account</label
+          >
+          <p id="signing-note"></p>
+          <button type="submit">Send public request</button>
+        </form>
+        <p id="request-message" role="status"></p>
+        <section id="latest" hidden>
+          <h3>Last request on this device</h3>
+          <p id="requested-url"></p>
+          <p id="request-result" role="status"></p>
+          <button id="check-request">Check for a capture</button>
+          <a id="open-request" hidden>Open archive →</a>
+        </section>
       </div>
     </dialog>
     <dialog id="reader" aria-label="Archive reader">
