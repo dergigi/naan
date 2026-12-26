@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img">
+<title>NAAN · Bread stamp</title>
+<path fill="#17284b" d="M4 35C4 18 20 3 35 4c10 0 11 8 19 14 14 11 2 38-17 42C21 64 4 54 4 35"/>
+<path fill="#ffca54" d="M10 35C10 22 24 9 35 10c6 0 8 8 15 13 10 8-1 28-14 31-13 3-26-5-26-19"/>
+<path fill="none" stroke="#17284b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="m20 41 5-16 11 16 6-16"/>
+<circle cx="32" cy="17" r="3" fill="#ad591f"/><circle cx="47" cy="34" r="2.5" fill="#ad591f"/>
+</svg>
