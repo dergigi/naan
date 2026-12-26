@@ -95,6 +95,11 @@
         reader, so interactive elements and some images may be missing.
       </p>
       <p>
+        Clean hides common popups. Use the wand to hide anything it missed and
+        the undo arrow to bring it back. Reader extracts article text. Original
+        restores the saved layout, including banners. These changes stay local.
+      </p>
+      <p>
         Select a file mirror in a receipt to open that copy in the timeline. A
         signature identifies the publisher but does not guarantee that a file is
         safe.
@@ -132,6 +137,25 @@
           ><button id="show-tools" aria-label="Show archive controls">
             <span></span>
           </button>
+          <div id="view-tools" hidden>
+            <select id="mode" aria-label="Viewing mode">
+              <option value="clean">Clean</option>
+              <option value="reader">Reader</option>
+              <option value="original">Original</option>
+            </select>
+            <button
+              id="zap"
+              aria-label="Hide an element"
+              title="Hide an element"
+              aria-pressed="false"
+            ></button>
+            <button
+              id="undo"
+              aria-label="Undo last removal"
+              title="Undo last removal"
+              hidden
+            ></button>
+          </div>
           <button
             id="copy-link"
             title="Copy link to this capture"
@@ -143,6 +167,7 @@
         </div>
         <div class="tool-tray">
           <div class="tool-content">
+            <div id="view-note" role="status"></div>
             <div class="controls">
               <div id="versions" aria-label="Capture timeline"></div>
               <div class="step">

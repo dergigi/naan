@@ -1,3 +1,5 @@
+import wand from "@fortawesome/fontawesome-free/svgs/solid/wand-magic-sparkles.svg?raw";
+import undoIcon from "@fortawesome/fontawesome-free/svgs/solid/rotate-left.svg?raw";
 import linkIcon from "@fortawesome/fontawesome-free/svgs/solid/link.svg?raw";
 import checkIcon from "@fortawesome/fontawesome-free/svgs/solid/check.svg?raw";
 import { query, variants, identity, relays } from "./archive.js";
@@ -22,6 +24,38 @@ let selected,
 function compact(value) {
   dialog.classList.toggle("compact", value);
 }
+const tools = $("#view-tools"),
+  mode = $("#mode"),
+  zap = $("#zap"),
+  undo = $("#undo"),
+  note = $("#view-note");
+zap.innerHTML = wand;
+undo.innerHTML = undoIcon;
+function command(action) {
+  dialog
+    .querySelector("iframe")
+    ?.contentWindow.postMessage("naan:" + action, "*");
+}
+zap.onclick = () => command("zap");
+undo.onclick = () => command("undo");
+function picking(active) {
+  zap.setAttribute("aria-pressed", String(active));
+  note.textContent = active
+    ? "Tap an element to hide it. Tap the wand again to cancel."
+    : "";
+}
+dialog.addEventListener("cancel", (e) => {
+  if (zap.getAttribute("aria-pressed") === "true") {
+    e.preventDefault();
+    command("zap");
+  }
+});
+function resetTools() {
+  tools.hidden = true;
+  mode.onchange = null;
+  undo.hidden = true;
+  picking(false);
+}
 window.addEventListener("message", (event) => {
   if (
     !dialog.open ||
@@ -29,7 +63,19 @@ window.addEventListener("message", (event) => {
     event.source !== dialog.querySelector("iframe")?.contentWindow
   )
     return;
-  if (event.data === "naan:collapse") compact(true);
+  if (event.data === "naan:picking") picking(true);
+  if (event.data === "naan:idle") picking(false);
+  if (event.data === "naan:undo") undo.hidden = false;
+  if (event.data === "naan:empty") undo.hidden = true;
+  if (event.data === "naan:fallback") {
+    mode.value = "clean";
+    note.textContent = "No article found. Showing Clean view.";
+  }
+  if (
+    event.data === "naan:collapse" &&
+    zap.getAttribute("aria-pressed") !== "true"
+  )
+    compact(true);
   if (event.data === "naan:expand") compact(false);
 });
 $("#show-tools").onclick = () => {
@@ -72,6 +118,7 @@ function show(item) {
   abort?.abort();
   abort = new AbortController();
   const signal = abort.signal;
+  resetTools();
   dialog.querySelector("iframe, video")?.remove();
   $("#video-title").hidden = !!item.source;
   $("#video-title").textContent = item.title;
@@ -133,12 +180,37 @@ function show(item) {
         "Loading archive from mirror " + n + " of " + item.mirrors.length + "…";
     });
     if (signal.aborted) return;
-    // Mount a new document so changing dates does not add iframe history entries.
-    const frame = template.cloneNode();
-    frame.srcdoc = staticHTML(html);
-    frame.sandbox.add("allow-scripts");
-    frame.hidden = false;
-    dialog.append(frame);
+    function mount(source = "") {
+      if (signal.aborted) return;
+      compact(false);
+      picking(false);
+      undo.hidden = true;
+      zap.hidden = mode.value === "original";
+      // Replace the frame without adding a browser history entry.
+      const frame = template.cloneNode();
+      frame.srcdoc = staticHTML(html, mode.value, source);
+      frame.sandbox.add("allow-scripts");
+      frame.hidden = false;
+      dialog.querySelector("iframe")?.remove();
+      dialog.append(frame);
+    }
+    mode.value = "clean";
+    mount();
+    tools.hidden = false;
+    mode.onchange = async () => {
+      if (mode.value !== "reader") return mount();
+      note.textContent = "Loading Reader…";
+      try {
+        const { default: source } =
+          await import("@mozilla/readability/Readability.js?raw");
+        if (mode.value === "reader") mount(source);
+      } catch {
+        if (signal.aborted || mode.value !== "reader") return;
+        mode.value = "clean";
+        mount();
+        note.textContent = "Reader unavailable. Showing Clean view.";
+      }
+    };
     $("#loading").hidden = true;
     $("#verification").textContent =
       (verified ? "SHA-256 verified" : "No file hash") + " · " + host;
@@ -230,6 +302,7 @@ $("#back").onclick = () => dialog.close();
 function stop() {
   abort?.abort();
   cancel?.();
+  resetTools();
   dialog.querySelector("iframe, video")?.remove();
 }
 

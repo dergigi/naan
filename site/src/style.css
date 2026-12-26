@@ -853,7 +853,7 @@ iframe {
   margin: auto;
   border: 0;
 }
-#reader.single select {
+#reader.single .step select {
   appearance: none;
   opacity: 1;
   color: var(--ink);
@@ -993,4 +993,55 @@ iframe {
 #reader.resolving .tool-tray,
 #reader.resolving .address > :not(#back) {
   display: none;
+}
+#view-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#reader.compact #view-tools {
+  display: none;
+}
+#mode {
+  font: 600 14px system-ui;
+  color: var(--ink);
+  background: white;
+  border: 1px solid var(--line);
+  padding: 0 6px;
+  height: 36px;
+  border-radius: 6px;
+}
+#view-tools button {
+  display: grid;
+  place-items: center;
+  color: var(--blue);
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+}
+#view-tools svg {
+  width: 18px;
+  height: 18px;
+}
+#view-tools button:hover {
+  background: #e2ebf8;
+}
+#view-tools button[aria-pressed="true"] {
+  color: var(--ink);
+  background: #ffcf61;
+}
+#view-note:not(:empty) {
+  font-size: 14px;
+  text-align: center;
+  padding: 6px;
+  background: #ffedbb;
+  border-radius: 5px;
+}
+@media (max-width: 420px) {
+  #view-tools {
+    gap: 0;
+  }
+  .address a {
+    padding-inline: 6px;
+  }
 }

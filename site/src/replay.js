@@ -52,15 +52,19 @@ export function replay(Reader) {
     const targets = new Set(document.querySelectorAll(known));
     for (const el of document.querySelectorAll(
       modal +
-        ',[class*="cookie" i],[id*="cookie" i],[class*="consent" i],[id*="consent" i],[class*="popup" i],[class*="newsletter" i],[class*="modal" i],[style*="fixed" i]',
+        ',[class*="cookie" i],[id*="cookie" i],[class*="consent" i],[id*="consent" i],[class*="popup" i],[class*="newsletter" i],[class*="modal" i],[class*="privacy-banner" i],[style*="fixed" i]',
     )) {
       if (!floating(el) || !safe(el)) continue;
       const label =
         el.id + " " + el.className + " " + el.textContent.slice(0, 1200);
+      const popup =
+        el.matches(modal) ||
+        /popup|modal|newsletter|overlay/i.test(el.id + " " + el.className);
       if (
-        /cookie|consent|datenschutz|newsletter|sign up|subscribe|privacy choices/i.test(
+        /cookie|consent|datenschutz|privacy[- ](?:banner|choices)/i.test(
           label,
-        )
+        ) ||
+        (popup && /newsletter|sign up|subscribe/i.test(label))
       )
         targets.add(el);
     }

@@ -14,7 +14,18 @@ for (const [i, d] of [
   const html =
     "<html><style>body{min-height:300vh;padding:5%;font:24px Georgia}</style><body><h1>Archive test " +
     (i + 1) +
-    '</h1><a href="https://blocked.invalid">link</a><script>window.top.location="https://blocked.invalid"<\/script><img src="https://blocked.invalid/test"></body></html>';
+    "</h1>" +
+    (i === 2
+      ? `
+      <style>body{overflow:hidden}</style>
+      <header style="position:fixed;top:0">Subscribe</header>
+      <div id="onetrust-banner-sdk" style="position:fixed;inset:0">Cookie policy</div>
+      <div class="newsletter-popup" role="dialog">Sign up</div>
+      <aside style="position:fixed;bottom:0"><span>Unusual obstruction</span></aside>
+      <article><p>${"Here is an article about cookies, with several sentences of text. ".repeat(10)}</p></article>
+    `
+      : "") +
+    '<a href="https://blocked.invalid">link</a><script>window.top.location="https://blocked.invalid"<\/script><img src="https://blocked.invalid/test"></body></html>';
   const url = "https://fixture.invalid/" + i;
   pages[url] = html;
   const alternate = "https://mirror.invalid/" + i;
@@ -99,9 +110,40 @@ try {
       .getByText("Archive test " + i)
       .waitFor();
   await check(3);
+  const replay = p.frameLocator("iframe");
+  const popup = replay.locator("#onetrust-banner-sdk");
+  await replay.locator("header").waitFor();
+  assert.equal(await popup.count(), 0);
+  assert.equal(await replay.locator(".newsletter-popup").count(), 0);
+  assert.equal(
+    await replay
+      .locator("body")
+      .evaluate((el) => getComputedStyle(el).overflowY),
+    "auto",
+  );
+  await p.click("#zap");
+  await p.waitForSelector("#zap[aria-pressed=true]");
+  await replay.getByText("Unusual obstruction").click();
+  await p.waitForSelector("#undo");
+  assert.equal(await replay.locator("aside").count(), 0);
+  await p.click("#undo");
+  await replay.locator("aside").waitFor();
+  await p.selectOption("#mode", "original");
+  await popup.waitFor();
+  assert(await p.locator("#zap").isHidden());
+  await p.selectOption("#mode", "reader");
+  await replay.locator("main p").first().waitFor();
+  assert.match(
+    await replay.locator("main").innerText(),
+    /article about cookies/,
+  );
+  assert.equal(await popup.count(), 0);
   assert.equal(new URL(p.url()).hash, "#archive/" + events[2].id);
   await p.click("#newer");
   await check(4);
+  await p.selectOption("#mode", "reader");
+  await p.getByText("No article found. Showing Clean view.").waitFor();
+  assert.equal(await p.inputValue("#mode"), "clean");
   assert.equal(new URL(p.url()).hash, "#archive/" + events[3].id);
   await p.click("#older");
   await check(3);
