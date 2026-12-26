@@ -3,11 +3,16 @@ import { readFile } from "node:fs/promises";
 import { parse, serialize } from "parse5";
 import { validId, receipt, details } from "../server/receipt.js";
 
-const origin = "https://naan.dergigi.com";
 export function archiveHTML(template, id, mirror, item) {
   const doc = parse(template);
   const html = doc.childNodes.find((node) => node.tagName === "html");
   const head = html.childNodes.find((node) => node.tagName === "head");
+  // Use the canonical build origin for share links, never an incoming Host header.
+  const canonical = head.childNodes.find((node) =>
+    node.attrs?.some((a) => a.name === "rel" && a.value === "canonical"),
+  );
+  const origin = new URL(canonical.attrs.find((a) => a.name === "href").value)
+    .origin;
   const url = origin + "/archive/" + id + (mirror ? "/mirror/" + mirror : "");
   const image = origin + "/preview/" + id + ".png";
   let title = "Archived capture · NAAN",

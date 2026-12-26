@@ -161,3 +161,18 @@ test("a relay outage retries only the failed lookup and accepts a signed receipt
     [2, 1, 1, 1, 1],
   );
 });
+
+test("deep links keep the independently hosted viewer origin", () => {
+  const html = archiveHTML(
+    template.replaceAll(origin, "https://archive.example.org"),
+    id,
+    null,
+    item,
+  );
+  const meta = metadata(html);
+  assert.equal(meta.canonical, "https://archive.example.org/archive/" + id);
+  assert.equal(
+    meta["og:image"],
+    "https://archive.example.org/preview/" + id + ".png",
+  );
+});

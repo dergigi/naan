@@ -5,7 +5,12 @@ import { details } from "./receipt.js";
 
 let executable;
 async function launch() {
-  if (!process.env.VERCEL) return chromium.launch({ channel: "chrome" });
+  if (!process.env.VERCEL)
+    return chromium.launch(
+      process.env.CHROME_PATH
+        ? { executablePath: process.env.CHROME_PATH }
+        : { channel: "chrome" },
+    );
   const { default: binary } = await import("@sparticuz/chromium");
   executable ??= binary.executablePath();
   const executablePath = await executable;

@@ -20,11 +20,16 @@
     "@sparticuz/chromium": "^158.0.1",
     "@vercel/functions": "^4.0.8",
     "@zip.js/zip.js": "^2.29.0",
+    "ipaddr.js": "^2.5.0",
     "nostr-tools": "^2.23.3",
     "parse5": "^8.1.1",
     "playwright-core": "^1.66.1",
+    "sirv": "^3.0.2",
     "vite": "^8.1.7"
   },
   "type": "module",
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "ws": "^8.23.4"
+  }
 }
