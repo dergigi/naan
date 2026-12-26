@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img">
+  <title>NAAN · Stacked naan</title>
+  <g stroke="#17284b" stroke-width="4.5" stroke-linejoin="round">
+    <path id="bottom" fill="#eb912f" d="M8 35C0 40 4 47 12 50L26 57Q33 61 43 56L56 49C63 45 61 39 55 36L31 26Z"/>
+    <path id="middle" fill="#ffb63d" d="M9 24C1 28 1 36 11 40L23 45C31 49 36 50 44 45L56 38C64 33 60 27 52 24L32 14Z"/>
+    <path id="top" fill="#ffcf60" d="M9 15C17 10 24 4 33 5C41 5 43 10 52 13C62 17 64 24 54 28L42 34C33 39 26 36 18 32L9 28C1 25 2 19 9 15Z"/>
+  </g>
+  <path id="stamp" d="M21 25l5-12 11 13 5-10" fill="none" stroke="#17284b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#ad591f">
+    <ellipse cx="14" cy="21" rx="3" ry="2"/>
+    <ellipse cx="36" cy="11" rx="2.5" ry="1.7"/>
+    <ellipse cx="49" cy="22" rx="3.5" ry="2.4"/>
+  </g>
+</svg>
