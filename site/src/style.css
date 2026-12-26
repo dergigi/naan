@@ -554,7 +554,7 @@ body:has(dialog[open]) {
   padding: 0;
 }
 .toolbar {
-  padding: 9px 3% 6px;
+  padding: 0 3%;
   border-bottom: 3px solid var(--ink);
   background: var(--pale);
 }
@@ -744,9 +744,6 @@ iframe {
   .receipt h3 {
     font-size: 14px;
   }
-  .toolbar {
-    padding: 5px 3%;
-  }
   .controls {
     flex-direction: column;
     gap: 4px;
@@ -865,12 +862,54 @@ iframe {
   min-height: 30px;
   border-radius: 4px;
 }
+.tool-tray {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.tool-content {
+  min-height: 0;
+  overflow: hidden;
+}
+.tool-content .caption {
+  padding-bottom: 6px;
+}
+#reader.compact .tool-tray {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-6px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tool-tray {
+    transition:
+      grid-template-rows 190ms cubic-bezier(0.25, 0.8, 0.25, 1),
+      opacity 140ms ease,
+      transform 190ms ease,
+      visibility 190ms;
+  }
+  .toolbar {
+    transition: border 190ms ease;
+  }
+  #reader.compact #show-tools,
+  #reader:not(.compact) #original {
+    animation: address-in 150ms ease-out;
+  }
+}
+@keyframes address-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 #reader.compact .toolbar {
-  padding-block: 0;
   border-bottom: 1px solid var(--line);
 }
-#reader.compact .controls,
-#reader.compact .caption,
+
 #reader.compact .address a,
 #reader.compact .address img {
   display: none;
@@ -902,9 +941,7 @@ iframe {
   .address {
     gap: 4px;
   }
-  .toolbar {
-    padding: 1px 3% 5px;
-  }
+
   #reader.compact #show-tools {
     font-size: 13px;
   }

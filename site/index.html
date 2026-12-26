@@ -132,16 +132,20 @@
             <span></span>
           </button>
         </div>
-        <div class="controls">
-          <div id="versions" aria-label="Capture timeline"></div>
-          <div class="step">
-            <button id="older" aria-label="Previous capture">‹</button
-            ><select id="chosen" aria-label="Capture date and time"></select
-            ><button id="newer" aria-label="Next capture">›</button>
+        <div class="tool-tray">
+          <div class="tool-content">
+            <div class="controls">
+              <div id="versions" aria-label="Capture timeline"></div>
+              <div class="step">
+                <button id="older" aria-label="Previous capture">‹</button
+                ><select id="chosen" aria-label="Capture date and time"></select
+                ><button id="newer" aria-label="Next capture">›</button>
+              </div>
+            </div>
+            <div class="caption">
+              <span id="total"></span><span id="verification"></span>
+            </div>
           </div>
-        </div>
-        <div class="caption">
-          <span id="total"></span><span id="verification"></span>
         </div>
       </div>
       <div id="loading" role="status">

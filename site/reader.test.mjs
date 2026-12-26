@@ -114,10 +114,22 @@ try {
   assert.equal(await p.locator("#back span").isVisible(), false);
   await frame.evaluate(() => scrollBy(0, 400));
   await p.waitForSelector("#reader.compact");
+  await p.waitForFunction(
+    () => document.querySelector(".toolbar").offsetHeight <= 48,
+  );
   assert((await p.locator(".toolbar").boundingBox()).height <= 48);
   await frame.evaluate(() => scrollBy(0, -120));
   await p.waitForSelector(".controls");
+  await p.waitForFunction(
+    () => document.querySelector(".tool-tray").getAnimations().length === 0,
+  );
+  await p.emulateMedia({ reducedMotion: "reduce" });
   await frame.evaluate(() => scrollBy(0, 380));
+  await p.waitForSelector("#reader.compact");
+  assert.equal(
+    await p.locator(".tool-tray").evaluate((el) => el.getAnimations().length),
+    0,
+  );
   await p.click("#show-tools");
   await p.waitForSelector(".controls");
   await p.goBack();
@@ -195,7 +207,7 @@ try {
   await row.getByText("Open video").click();
   await p.waitForSelector("#reader video");
   await p.click("#back");
-  await p.waitForSelector("video", {state:"detached"});
+  await p.waitForSelector("video", { state: "detached" });
   assert.equal(await p.locator("video").count(), 0);
   assert.equal(downloads, 0);
   assert.equal(p.context().pages().length, 1);
