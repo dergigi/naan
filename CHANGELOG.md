@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-26
+
+### Added
+
+- Request a public archive with a one-time browser key or a Nostr signer. Check for a signed receipt and open the capture from the request dialog.
+- Run a standalone HTML archival node with a read-only trial mode and explicit opt-in to publish on Blossom and Nostr.
+- Host the viewer with capture previews on your own domain or build a static nsite with shareable capture and mirror links.
+
+### Changed
+
+- The nsite publishing scripts now require a separate nsyte configuration in `site/nsite`. Initialize it before upgrading. They no longer pass the archiver’s private key on the command line.
+
 ## [0.17.0] - 2026-12-26
 
 ### Added
