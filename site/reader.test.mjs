@@ -12,7 +12,7 @@ for (const [i, d] of [
   "2025-11-18T10:21Z",
 ].entries()) {
   const html =
-    "<html><style>body{padding:5%;font:24px Georgia}</style><body><h1>Archive test " +
+    "<html><style>body{min-height:300vh;padding:5%;font:24px Georgia}</style><body><h1>Archive test " +
     (i + 1) +
     '</h1><a href="https://blocked.invalid">link</a><script>window.top.location="https://blocked.invalid"<\/script><img src="https://blocked.invalid/test"></body></html>';
   const url = "https://fixture.invalid/" + i;
@@ -84,11 +84,30 @@ try {
   await check(1);
   await p.locator("#versions button").nth(1).click();
   await check(2);
+  await p.setViewportSize({ width: 375, height: 790 });
+  const frame = p.frames()[1];
+  assert.equal(await p.locator("#back span").isVisible(), false);
+  await frame.evaluate(() => scrollBy(0, 400));
+  await p.waitForSelector("#reader.compact");
+  assert((await p.locator(".toolbar").boundingBox()).height <= 48);
+  await frame.evaluate(() => scrollBy(0, -120));
+  await p.waitForSelector(".controls");
+  await frame.evaluate(() => scrollBy(0, 380));
+  await p.click("#show-tools");
+  await p.waitForSelector(".controls");
   await p.goBack();
   await p.waitForSelector("#reader", { state: "hidden" });
   assert.equal(blocked, 0);
   assert.equal(downloads, 0);
   await p.setViewportSize({ width: 320, height: 760 });
+  const row = p.locator("article").first();
+  await row.locator(".receipt-toggle").click();
+  assert(await row.locator(".open").isVisible());
+  await row.locator(".expand").click();
+  assert.equal(
+    await row.locator("code").first().textContent(),
+    events[0].pubkey,
+  );
   assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
   console.log("all version, back and isolation checks passed");
 } finally {

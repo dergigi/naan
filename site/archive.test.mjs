@@ -50,7 +50,11 @@ test("static replay preserves layout but drops active markup and navigation", ()
   assert.match(html, /head><meta http-equiv="Content-Security-Policy"/);
   assert.match(html, /color:red/);
   assert.match(html, /data:image/);
-  assert.doesNotMatch(html, /refresh|bad\(|example.com|<script|<iframe/);
+  assert.doesNotMatch(html, /refresh|bad\(|example.com|<iframe/);
+  assert.equal(html.match(/<script/g)?.length, 1);
+  const nonce = html.match(/<script nonce="([^"]+)"/)[1];
+  assert(html.includes("script-src 'nonce-" + nonce + "'"));
+  assert(!staticHTML("<p>next</p>").includes(nonce));
 });
 test("attachments render from the first mirror that matches the receipt", async (t) => {
   const body = "<html>Saved page</html>";

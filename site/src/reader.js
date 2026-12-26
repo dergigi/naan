@@ -17,7 +17,28 @@ let selected,
   ordered = [],
   abort,
   cancel;
+function compact(value) {
+  dialog.classList.toggle("compact", value);
+}
+window.addEventListener("message", (event) => {
+  if (
+    !dialog.open ||
+    event.origin !== "null" ||
+    event.source !== dialog.querySelector("iframe")?.contentWindow
+  )
+    return;
+  if (event.data === "naan:collapse") compact(true);
+  if (event.data === "naan:expand") compact(false);
+});
+$("#show-tools").onclick = () => {
+  compact(false);
+  select.focus({ preventScroll: true });
+};
 function show(item) {
+  compact(false);
+  $("#show-tools span").textContent =
+    day(item.date) + " · " + stamp(item.date) + " UTC";
+
   selected = item;
   draw();
   abort?.abort();
@@ -41,6 +62,7 @@ function show(item) {
     // Mount a new document so changing dates does not add iframe history entries.
     const frame = template.cloneNode();
     frame.srcdoc = staticHTML(html);
+    frame.sandbox.add("allow-scripts");
     frame.hidden = false;
     dialog.append(frame);
     $("#loading").hidden = true;
@@ -56,6 +78,8 @@ function show(item) {
 }
 function draw() {
   const active = ordered.indexOf(selected);
+  dialog.classList.toggle("single", ordered.length === 1);
+  select.disabled = ordered.length === 1;
   $("#older").disabled = active <= 0;
   $("#newer").disabled = active >= ordered.length - 1;
   select.replaceChildren();

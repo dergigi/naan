@@ -104,12 +104,32 @@
     <dialog id="reader" aria-label="Archive reader">
       <div class="toolbar">
         <div class="address">
-          <button id="back">← Results</button
+          <button
+            id="back"
+            aria-label="Back to results"
+            title="Back to results"
+          >
+            <svg
+              width="23"
+              height="23"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20 12H4m7-7-7 7 7 7" /></svg
+            ><span>Results</span></button
           ><img src="/naan.svg" width="34" height="34" alt="NAAN" /><a
             id="original"
             rel="noopener noreferrer"
             target="_blank"
           ></a>
+          <button id="show-tools" aria-label="Show archive controls">
+            <span></span>
+          </button>
         </div>
         <div class="controls">
           <div id="versions" aria-label="Capture timeline"></div>

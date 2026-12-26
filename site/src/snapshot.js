@@ -50,12 +50,55 @@ export function staticHTML(html) {
       for (const child of el.childNodes) pending.push(child);
     }
   }
-  return serialize(doc).replace(
-    /<head(?:\s[^>]*)?>/,
-    () =>
-      '<head><meta http-equiv="Content-Security-Policy" content="' +
-      policy +
-      '">',
+  // Keep the frame on an opaque origin. Only our per-document scroll
+  // listener may run. Install its policy before all archived markup.
+  const nonce = crypto.randomUUID();
+  const csp = policy.replace(
+    "script-src 'none'",
+    "script-src 'nonce-" + nonce + "'",
+  );
+  const head =
+    '<head><meta http-equiv="Content-Security-Policy" content="' +
+    csp +
+    '">' +
+    '<script nonce="' +
+    nonce +
+    '">(' +
+    observeScroll.toString() +
+    ")()</script>";
+  const output = serialize(doc);
+  if (!output.includes("<head>")) throw Error("Missing document head");
+  return output.replace("<head>", () => head);
+}
+
+// This function is serialized into the isolated reader and has no dependencies.
+function observeScroll() {
+  let last = 0,
+    height = innerHeight;
+  addEventListener(
+    "scroll",
+    () => {
+      const y = Math.max(scrollY, 0);
+      // A taller viewport can reduce scrollY near the end of a capture.
+      const growth = innerHeight - height;
+      height = innerHeight;
+      if (
+        growth > 0 &&
+        last > y &&
+        last - y <= growth + 1 &&
+        y + height >= document.scrollingElement.scrollHeight - 1
+      ) {
+        last = y;
+        return;
+      }
+      if (Math.abs(y - last) < 30 && y > 10) return;
+      parent.postMessage(
+        y > last && y > 80 ? "naan:collapse" : "naan:expand",
+        "*",
+      );
+      last = y;
+    },
+    { passive: true },
   );
 }
 
