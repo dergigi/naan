@@ -242,6 +242,24 @@ function render() {
   }
   for (const row of cards.values()) row.remove();
   $("#more").hidden = rows.length <= limit;
+  const example = rows
+    .slice(0, limit)
+    .find((item) => item.source && item.hash && !item.video);
+  $("#example").hidden = !example;
+  if (example) {
+    $("#example-source").textContent =
+      new URL(example.source).hostname + " · " + day(example.date);
+    $("#inspect").onclick = () => {
+      const toggle = document
+        .getElementById("receipt-" + example.e.id)
+        .closest("article")
+        .querySelector(".receipt-toggle");
+      $("#info").close();
+      if (toggle.getAttribute("aria-expanded") !== "true") toggle.click();
+      toggle.focus({ preventScroll: true });
+      toggle.scrollIntoView({ block: "center" });
+    };
+  }
   if (!rows.length)
     node(
       list,
@@ -293,7 +311,10 @@ $("form").onsubmit = (e) => {
   } else render();
 };
 input.addEventListener("input", () => input.setCustomValidity(""));
-$("#about").onclick = () => $("#info").showModal();
+$("#about").onclick = () => {
+  $("#info").showModal();
+  $("#info").scrollTop = 0;
+};
 $(".close").onclick = () => $("#info").close();
 $("#include").onchange = () => {
   reset();

@@ -532,13 +532,152 @@ dialog::backdrop {
   background: #13224180;
 }
 #info {
-  max-width: min(550px, 94%);
-  padding: 30px;
-  border-radius: 12px;
+  width: min(660px, 94%);
+  max-width: 100%;
+  max-height: 90dvh;
+  padding: 0;
+  border-radius: 16px;
+  overscroll-behavior: contain;
+}
+.info-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: white;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px 14px 28px;
+  border-bottom: 1px solid var(--line);
+}
+.info-heading h2 {
+  margin: 0;
+  font-size: 26px;
 }
 .close {
-  float: right;
+  margin-left: auto;
   font-size: 26px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.close:hover {
+  background: var(--pale);
+  text-decoration: none !important;
+}
+.info-body {
+  padding: 20px 32px 28px;
+}
+#info p {
+  margin: 0 0 14px;
+}
+#info .intro {
+  font-size: 18px;
+  line-height: 1.45;
+  margin-bottom: 24px;
+}
+.pipeline {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 22px;
+  counter-reset: step;
+}
+.pipeline li {
+  position: relative;
+  padding: 0 0 20px 48px;
+  counter-increment: step;
+}
+.pipeline li:last-child {
+  padding-bottom: 0;
+}
+.pipeline li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 32px;
+  left: 15px;
+  width: 2px;
+  height: calc(100% - 32px);
+  background: var(--line);
+}
+.pipeline li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--pale);
+  color: var(--blue);
+  font-weight: 700;
+}
+.pipeline li:last-child::before {
+  background: var(--gold);
+  color: var(--ink);
+}
+.pipeline h3 {
+  font-size: 18px;
+  line-height: 1.25;
+  margin: 0 0 4px;
+  padding-top: 4px;
+}
+#example {
+  background: var(--pale);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-bottom: 22px;
+  overflow-wrap: anywhere;
+}
+#example-source {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+#inspect {
+  color: var(--blue);
+  min-height: 44px;
+  font-weight: 650;
+}
+#info details {
+  border-top: 1px solid var(--line);
+}
+#info summary {
+  padding: 14px 0;
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--blue);
+}
+#health {
+  padding-bottom: 12px;
+}
+@media (max-width: 540px) {
+  .info-body {
+    padding: 16px 18px;
+  }
+  .info-heading {
+    padding: 8px 10px 8px 16px;
+    gap: 8px;
+  }
+  .info-heading h2 {
+    font-size: 21px;
+  }
+  .info-heading img {
+    width: 30px;
+    height: 30px;
+  }
+  .pipeline li {
+    padding-left: 41px;
+  }
+  #info .intro {
+    font-size: 16px;
+  }
 }
 body:has(dialog[open]) {
   overflow: hidden;

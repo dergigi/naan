@@ -121,36 +121,117 @@
       <button id="more" hidden>Show more</button>
       <footer>NAAN v0.16.2</footer>
     </main>
-    <dialog id="info" aria-label="How it works">
-      <button class="close" aria-label="Close">×</button>
-      <h2>How it works</h2>
-      <p>
-        Type a title to filter recent captures. Submit a public URL to look up
-        its history on Nostr. Leave out private links.
-      </p>
-      <p>
-        Select a month to narrow results. Blue dates have one capture, gold
-        dates have several. Open an archive and choose a capture time to see
-        that version. All dates use UTC. Use the copy icon to share the selected
-        capture.
-      </p>
-      <p>
-        NAAN checks signed receipts from public relays and loads saved HTML from
-        Blossom. Archived scripts, forms and live resources are disabled in the
-        reader, so interactive elements and some images may be missing.
-      </p>
-      <p>
-        Clean hides common popups. Use the wand to hide anything it missed and
-        the undo arrow to bring it back. Reader extracts article text. Original
-        restores the saved layout, including banners. These changes stay local.
-      </p>
-      <p>
-        Select a file mirror in a receipt to open that copy in the timeline. A
-        signature identifies the publisher but does not guarantee that a file is
-        safe.
-      </p>
-      <h3>Relay status</h3>
-      <div id="health"></div>
+    <dialog id="info" aria-labelledby="info-title">
+      <div class="info-heading">
+        <img src="/naan.svg" width="38" height="38" alt="" />
+        <h2 id="info-title">How NAAN works</h2>
+        <button class="close" aria-label="Close" autofocus>×</button>
+      </div>
+      <div class="info-body">
+        <p class="intro">
+          NAAN is a decentralized web archive. Anyone can run an archiving agent
+          and contribute to the same public index. This site is one way to read
+          it.
+        </p>
+        <ol class="pipeline">
+          <li>
+            <h3>An agent saves a page</h3>
+            A NAAN node can watch for a 📚 reaction to a public URL on Nostr. It
+            opens the link in a browser and saves the page, including the images
+            and styles it can load. For a video, it saves the media file.
+          </li>
+          <li>
+            <h3>Blossom stores the copies</h3>
+            The agent calculates a fingerprint of the file, called a SHA-256
+            hash. It sends the file to several independent storage servers
+            called Blossom servers. Each copy has the same fingerprint.
+          </li>
+          <li>
+            <h3>Nostr carries the receipt</h3>
+            The agent signs a public record of the original URL, capture time,
+            fingerprint and locations of the copies. Nostr relays pass this
+            receipt along so other people can find the file.
+          </li>
+          <li>
+            <h3>Your browser puts the history together</h3>
+            Search for a URL and your browser asks relays for matching receipts,
+            checks their signatures and sorts them by date. Open a page and it
+            downloads a copy from a mirror, then checks the fingerprint when
+            available.
+          </li>
+        </ol>
+        <div id="example" hidden>
+          <div>
+            <strong>See a real receipt</strong>
+            <span id="example-source"></span>
+          </div>
+          <button id="inspect">Inspect receipt →</button>
+        </div>
+        <details>
+          <summary>What happens if the original disappears?</summary>
+          <p>
+            You can still read a saved page if a relay has its receipt and a
+            mirror still has the file. If one mirror fails, try another under
+            <strong>Receipt</strong>. If all copies disappear, the receipt alone
+            can’t recreate the page.
+          </p>
+        </details>
+        <details>
+          <summary>What does “SHA-256 verified” mean?</summary>
+          <p>
+            The file matches the recorded fingerprint. The signature tells you
+            which key published the receipt. Neither proves the publisher
+            captured the page faithfully or that the content is true.
+          </p>
+          <p>
+            An agent can also submit a receipt ID to OpenTimestamps. A completed
+            proof can show that the receipt existed by the time of a particular
+            Bitcoin block. The viewer’s file check is separate from that proof.
+          </p>
+        </details>
+        <details>
+          <summary>Does searching save a page?</summary>
+          <p>
+            No. Typing filters recent results locally. Choosing
+            <strong>Browse history</strong>
+            sends the URL to public relays to find existing captures. Keep
+            private links and access tokens out of searches and archive
+            requests.
+          </p>
+          <p>
+            In a compatible Nostr client, a 📚 reaction to the URL itself (kind
+            17) can request a capture. Each node decides which requests to
+            process. You can also
+            <a href="https://github.com/dergigi/naan#how-it-works"
+              >run your own node</a
+            >.
+          </p>
+        </details>
+        <details>
+          <summary>How do I read and share a capture?</summary>
+          <p>
+            Choose a marked date, then a time in UTC. Use the date selector to
+            switch versions and the copy icon to share that exact capture. A
+            shared link uses the receipt ID to find it again.
+          </p>
+          <p>
+            <strong>Clean</strong> hides common popups. Use the wand to hide
+            anything it missed. <strong>Reader</strong> extracts the article and
+            <strong>Original</strong> restores the saved layout. These views
+            leave the archive untouched. Archived scripts and live resources
+            stay disabled, so some images and interactive features may be
+            missing.
+          </p>
+        </details>
+        <details>
+          <summary>Which relays answered this search?</summary>
+          <p>
+            Each relay keeps its own records. Results can be incomplete even
+            when every relay responds.
+          </p>
+          <div id="health"></div>
+        </details>
+      </div>
     </dialog>
     <dialog id="reader" aria-label="Archive reader">
       <div class="toolbar">
