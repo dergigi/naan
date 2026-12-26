@@ -15,6 +15,7 @@
   "license": "ISC",
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.3.1",
+    "@mozilla/readability": "^0.6.0",
     "@zip.js/zip.js": "^2.29.0",
     "nostr-tools": "^2.23.3",
     "parse5": "^8.1.1",

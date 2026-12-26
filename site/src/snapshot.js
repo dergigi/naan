@@ -1,3 +1,4 @@
+import { replay } from "./replay.js";
 import { parse, serialize } from "parse5";
 
 const MAX_BYTES = 32 * 1024 * 1024;
@@ -23,7 +24,7 @@ const blocked = new Set([
 ]);
 
 // Parse without a browser document so untrusted markup cannot start live requests.
-export function staticHTML(html) {
+export function staticHTML(html, mode = "clean", readability = "") {
   const doc = parse(html);
   const pending = [doc];
   while (pending.length) {
@@ -50,13 +51,17 @@ export function staticHTML(html) {
       for (const child of el.childNodes) pending.push(child);
     }
   }
-  // Keep the frame on an opaque origin. Only our per-document scroll
-  // listener may run. Install its policy before all archived markup.
+  // Keep the frame on an opaque origin. Only trusted viewer code may run.
+  // Never interpolate archive data into this script. Install its policy before all archived markup.
   const nonce = crypto.randomUUID();
   const csp = policy.replace(
     "script-src 'none'",
     "script-src 'nonce-" + nonce + "'",
   );
+  const tools =
+    mode === "original"
+      ? ""
+      : `(function(){${readability}\n(${replay.toString()})(${readability ? "Readability" : ""})})();`;
   const head =
     '<head><meta http-equiv="Content-Security-Policy" content="' +
     csp +
@@ -65,7 +70,9 @@ export function staticHTML(html) {
     nonce +
     '">(' +
     observeScroll.toString() +
-    ")()</script>";
+    ")();" +
+    tools +
+    "</script>";
   const output = serialize(doc);
   if (!output.includes("<head>")) throw Error("Missing document head");
   return output.replace("<head>", () => head);
