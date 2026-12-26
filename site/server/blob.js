@@ -1,4 +1,5 @@
-import { retrieve } from "../src/snapshot.js";
+import { createHash } from "node:crypto";
+import { readBytes, retrieve } from "../src/snapshot.js";
 
 // No arbitrary publisher-provided hosts, ports, paths, or redirects server-side.
 export function previewMirrors(item) {
@@ -29,9 +30,17 @@ export async function fetchBlob(url, options) {
   const target = response.headers.get("location");
   await response.body?.cancel();
   if (
-    ![".html", ".htm", ".bin", ".zip", ".wacz"].some(
-      (suffix) => target === base + suffix,
-    )
+    ![
+      ".html",
+      ".htm",
+      ".bin",
+      ".zip",
+      ".wacz",
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp",
+    ].some((suffix) => target === base + suffix)
   )
     throw Error("Unexpected storage redirect");
   return fetch(target, { ...request, redirect: "error" });
@@ -47,4 +56,38 @@ export async function savedPage(item, timeout = 7200) {
     fetchBlob,
   );
   if (verified) return html;
+}
+
+// Use signed poster references only. Never fetch the video for a social card.
+export async function videoPoster(item) {
+  const urls = new Set();
+  for (const [name, ...values] of item.e.tags) {
+    if (name === "image") urls.add(values[0]);
+    if (name === "imeta")
+      for (const entry of values) {
+        if (typeof entry === "string" && entry.startsWith("image "))
+          urls.add(entry.slice(6));
+      }
+  }
+  const signal = AbortSignal.timeout(5500);
+  let attempts = 0;
+  for (const url of urls) {
+    const match =
+      typeof url === "string" &&
+      /^https:\/\/(?:nostr\.download|blossom\.primal\.net|cdn\.hzrd149\.com|haven\.dergigi\.com)\/([a-f0-9]{64})\.(jpg|jpeg|png|webp)$/.exec(
+        url,
+      );
+    if (!match) continue;
+    if (++attempts > 3 || signal.aborted) break;
+    try {
+      const response = await fetchBlob(url, { signal });
+      const bytes = Buffer.from(await readBytes(response, 4 * 1024 * 1024));
+      if (createHash("sha256").update(bytes).digest("hex") !== match[1])
+        continue;
+      const type = match[2] === "jpg" ? "jpeg" : match[2];
+      return "data:image/" + type + ";base64," + bytes.toString("base64");
+    } catch {
+      /* Try the next signed image. */
+    }
+  }
 }

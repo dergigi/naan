@@ -109,14 +109,18 @@ function observeScroll() {
   );
 }
 
-async function read(response) {
+export async function readBytes(response, limit = MAX_BYTES) {
   if (!response.ok || !response.body) throw Error("Mirror unavailable");
   const chunks = [];
   let size = 0;
   for await (const chunk of response.body) {
     size += chunk.length;
-    if (size > MAX_BYTES)
-      throw Error("This archive exceeds the 32 MB reader limit");
+    if (size > limit)
+      throw Error(
+        "This archive exceeds the " +
+          limit / (1024 * 1024) +
+          " MB reader limit",
+      );
     chunks.push(chunk);
   }
   const bytes = new Uint8Array(size);
@@ -145,7 +149,7 @@ export async function retrieve(
         referrerPolicy: "no-referrer",
         signal: AbortSignal.any([signal, AbortSignal.timeout(14000)]),
       });
-      const bytes = await read(response);
+      const bytes = await readBytes(response);
       const expected =
         hash ||
         new URL(url).pathname.match(/\/([0-9a-f]{64})(?:\.[^/]*)?$/i)?.[1];

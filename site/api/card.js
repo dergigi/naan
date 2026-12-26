@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { receipt, validId } from "../server/receipt.js";
-import { savedPage } from "../server/blob.js";
+import { savedPage, videoPoster } from "../server/blob.js";
 import { render } from "../server/card.js";
 
 export default async function card(req, res) {
@@ -11,9 +11,11 @@ export default async function card(req, res) {
   try {
     const item = await receipt(id.toLowerCase());
     if (item) {
-      const html = await savedPage(item).catch(() => null);
-      image = await render(item, html);
-      full = !!html || item.video;
+      const preview = await (
+        item.video ? videoPoster(item) : savedPage(item)
+      ).catch(() => null);
+      image = await render(item, preview);
+      full = !!preview;
     }
   } catch (error) {
     console.error(

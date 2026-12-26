@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { parse } from "parse5";
 import { archiveHTML } from "./api/archive.js";
-import { previewMirrors, savedPage } from "./server/blob.js";
+import { previewMirrors, savedPage, videoPoster } from "./server/blob.js";
 import { createHash } from "node:crypto";
 
 const id = "a".repeat(64),
@@ -88,4 +88,31 @@ test("preview fetches only approved hash paths and checks the actual bytes", asy
   );
   await assert.rejects(savedPage(record), /redirect/);
   assert.equal(mock.mock.callCount(), 3);
+});
+
+test("video cards only use hash-matched posters from the receipt", async (t) => {
+  const hash = createHash("sha256").update("poster").digest("hex");
+  const url = "https://nostr.download/" + hash + ".jpg";
+  const video = {
+    e: {
+      tags: [
+        [
+          "imeta",
+          "url https://nostr.download/" + id + ".mp4",
+          "image https://untrusted.invalid/" + hash + ".jpg",
+          "image " + url,
+        ],
+      ],
+    },
+  };
+  const mock = t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response("poster"),
+  );
+  assert.equal(await videoPoster(video), "data:image/jpeg;base64,cG9zdGVy");
+  assert.equal(mock.mock.callCount(), 1);
+  assert.equal(mock.mock.calls[0].arguments[0], url);
+  mock.mock.mockImplementation(async () => new Response("corrupt"));
+  assert.equal(await videoPoster(video), undefined);
 });
