@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-26
+
+### Added
+
+- Show a verified poster on video previews when the receipt lists a supported image.
+
+### Fixed
+
+- Render Japanese characters in preview titles with locally bundled font subsets.
+
 ## [0.15.1] - 2026-12-26
 
 ### Fixed
