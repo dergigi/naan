@@ -1,0 +1,91 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { parse } from "parse5";
+import { archiveHTML } from "./api/archive.js";
+import { previewMirrors, savedPage } from "./server/blob.js";
+import { createHash } from "node:crypto";
+
+const id = "a".repeat(64),
+  origin = "https://naan.dergigi.com";
+const template = await readFile("index.html", "utf8");
+const item = {
+  e: { id, content: "</body><script>alert(1)</script>" },
+  title: '</title><script>bad()</script> " & <',
+  date: new Date("2025-01-03T14:01:05Z"),
+  source: "https://example.org/about",
+};
+function metadata(html) {
+  const tree = parse(html).childNodes.find((n) => n.tagName === "html");
+  const head = tree.childNodes.find((n) => n.tagName === "head");
+  const values = {};
+  for (const node of head.childNodes) {
+    const attr = Object.fromEntries(
+      (node.attrs || []).map((a) => [a.name, a.value]),
+    );
+    if (node.tagName === "meta")
+      values[attr.property || attr.name] = attr.content;
+    if (attr.rel === "canonical") values.canonical = attr.href;
+    if (node.tagName === "title") values.title = node.childNodes[0].value;
+  }
+  assert.equal(values.title, values["og:title"]);
+  assert.equal(values.canonical, values["og:url"]);
+  assert.equal(values["twitter:card"], "summary_large_image");
+  for (const key of ["title", "image", "description", "image:alt"]) {
+    assert.ok(values["og:" + key]);
+    assert.equal(values["og:" + key], values["twitter:" + key]);
+  }
+  return values;
+}
+
+test("index, page, mirror and video share complete crawler metadata safely", () => {
+  assert.equal(metadata(template)["og:image"], origin + "/naan-preview.png");
+  for (const mirror of [undefined, "2"]) {
+    const html = archiveHTML(template, id, mirror, item);
+    assert.equal(html.match(/<script/g).length, 1);
+    const meta = metadata(html);
+    assert.equal(meta.title, item.title + " · NAAN");
+    assert.equal(
+      meta.canonical,
+      origin + "/archive/" + id + (mirror ? "/mirror/2" : ""),
+    );
+    assert.equal(meta["og:image"], origin + "/preview/" + id + ".png");
+    assert.match(meta.description, /example.org.*3 January 2025.*14:01:05 UTC/);
+  }
+  assert.match(
+    metadata(archiveHTML(template, id, null, { ...item, video: true }))
+      .description,
+    /Archived video/,
+  );
+  assert.match(metadata(archiveHTML(template, id)).title, /NAAN/);
+});
+
+test("preview fetches only approved hash paths and checks the actual bytes", async (t) => {
+  const body = "<html><title>Fixture</title></html>";
+  const hash = createHash("sha256").update(body).digest("hex");
+  const url = "https://blossom.primal.net/" + hash + ".html";
+  const record = {
+    hash,
+    mirrors: [
+      url,
+      "https://other.invalid/" + hash,
+      url + "?x",
+      url.replace(hash, id),
+      url.replace("net/", "net:123/"),
+    ],
+  };
+  assert.deepEqual(previewMirrors(record), [url]);
+  const mock = t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response(body),
+  );
+  assert.equal(await savedPage(record), body);
+  mock.mock.mockImplementation(async () => new Response(body + "!"));
+  await assert.rejects(savedPage(record), /match/);
+  mock.mock.mockImplementation(async () =>
+    Response.redirect("https://other.invalid/"),
+  );
+  await assert.rejects(savedPage(record), /redirect/);
+  assert.equal(mock.mock.callCount(), 3);
+});

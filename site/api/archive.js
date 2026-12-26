@@ -1,3 +1,4 @@
+import { savedPage } from "../server/blob.js";
 import { readFile } from "node:fs/promises";
 import { parse, serialize } from "parse5";
 import { validId, receipt, details } from "../server/receipt.js";
@@ -63,6 +64,24 @@ export default async function archive(req, res) {
     readFile("dist/index.html", "utf8"),
     receipt(id.toLowerCase()).catch(() => null),
   ]);
+  // Older receipts often contain only the hostname. Prefer the actual saved
+  // document title when it is available within a short time budget.
+  if (
+    item &&
+    !item.video &&
+    item.source &&
+    item.title === new URL(item.source).hostname
+  ) {
+    const saved = await savedPage(item, 1800).catch(() => null);
+    if (saved) {
+      const head = parse(saved)
+        .childNodes.find((n) => n.tagName === "html")
+        ?.childNodes.find((n) => n.tagName === "head");
+      const title = head?.childNodes.find((n) => n.tagName === "title")
+        ?.childNodes[0]?.value;
+      if (title?.trim()) item.title = title;
+    }
+  }
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader(
     "Cache-Control",

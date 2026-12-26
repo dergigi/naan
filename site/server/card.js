@@ -1,56 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
-import { retrieve, staticHTML } from "../src/snapshot.js";
+import { staticHTML } from "../src/snapshot.js";
 import { details } from "./receipt.js";
-
-// No arbitrary publisher-provided hosts, ports, paths, or redirects server-side.
-export function previewMirrors(item) {
-  return item.mirrors.filter((url) => {
-    const match =
-      /^https:\/\/(?:blossom\.primal\.net|cdn\.hzrd149\.com|haven\.dergigi\.com)\/([a-f0-9]{64})(?:\.(?:html?|zip|wacz))?$/i.exec(
-        url,
-      );
-    return (
-      match &&
-      (!item.hash || item.hash.toLowerCase() === match[1].toLowerCase())
-    );
-  });
-}
-// Primal redirects public blobs to a hash-partitioned storage path.
-// Never follow an arbitrary Location, even from a trusted mirror.
-export async function fetchBlob(url, options) {
-  const request = {
-    ...options,
-    redirect: "manual",
-    signal: AbortSignal.any([options.signal, AbortSignal.timeout(3800)]),
-  };
-  const response = await fetch(url, request);
-  if (response.status !== 302 || !url.startsWith("https://blossom.primal.net/"))
-    return response;
-  const hash = new URL(url).pathname.slice(1, 65);
-  const base = `https://r2a.primal.net/uploads2/${hash[0]}/${hash.slice(1, 3)}/${hash.slice(3, 5)}/${hash}`;
-  const target = response.headers.get("location");
-  await response.body?.cancel();
-  if (
-    ![".html", ".htm", ".bin", ".zip", ".wacz"].some(
-      (suffix) => target === base + suffix,
-    )
-  )
-    throw Error("Unexpected storage redirect");
-  return fetch(target, { ...request, redirect: "error" });
-}
-
-export async function savedPage(item) {
-  const mirrors = previewMirrors(item);
-  if (item.video || !mirrors.length) return;
-  const { html, verified } = await retrieve(
-    { ...item, mirrors },
-    AbortSignal.timeout(7200),
-    () => {},
-    fetchBlob,
-  );
-  if (verified) return staticHTML(html);
-}
 
 let executable;
 async function launch() {
@@ -126,12 +77,12 @@ export async function render(item, html) {
             frame.srcdoc = src;
             document.querySelector("#mark").replaceWith(frame);
           }),
-        html,
+        staticHTML(html),
       );
       const frame = page.frames()[1];
       const savedTitle = await frame.title();
       if (info.title === info.host && savedTitle.trim())
-        info.title = savedTitle.trim().slice(0, 200);
+        info.title = details({ ...item, title: savedTitle }).title;
       await frame.evaluate(() => {
         const heading = document.querySelector(
           "article h1,main h1,h1,article h2",

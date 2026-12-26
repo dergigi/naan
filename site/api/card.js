@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { receipt, validId } from "../server/receipt.js";
-import { savedPage, render } from "../server/card.js";
+import { savedPage } from "../server/blob.js";
+import { render } from "../server/card.js";
 
 export default async function card(req, res) {
   const id = req.query.id;
