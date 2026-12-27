@@ -8,12 +8,12 @@ Save web pages as single HTML files. Keep them on your computer or publish signe
 
 ### Install on Omarchy or another x86-64 Linux desktop
 
-The [Linux release](https://github.com/dergigi/naan/releases/tag/v0.23.0) includes the `naand` daemon, the `naan` CLI and a local dashboard. Use your normal user account. No sudo, Go, Node.js, OpenClaw, browser extension or Nostr account is needed.
+The [Linux release](https://github.com/dergigi/naan/releases/tag/v0.24.0) includes the `naand` daemon, the `naan` CLI and a local dashboard. Use your normal user account. No sudo, Go, Node.js, OpenClaw, browser extension or Nostr account is needed.
 
 ```bash
-mkdir -p ~/Downloads/naan-0.23.0
-cd ~/Downloads/naan-0.23.0
-release=https://github.com/dergigi/naan/releases/download/v0.23.0
+mkdir -p ~/Downloads/naan-0.24.0
+cd ~/Downloads/naan-0.24.0
+release=https://github.com/dergigi/naan/releases/download/v0.24.0
 curl -fLO "$release/naan-linux-amd64.tar.gz" &&
 curl -fLO "$release/SHA256SUMS" &&
 sha256sum -c SHA256SUMS &&
@@ -42,7 +42,11 @@ The dashboard command prints a private link to the embedded interface at `127.0.
 
 Paste a URL and choose **Save** to archive locally. Expand a recent capture to see its URL or use the download icon for the HTML file. **Node details** shows relay health, the archive folder and your node’s public key.
 
-Choose **Set up node** to change any setting. **Skip for now** leaves your node untouched and changes the button to **Settings** in this browser. You can rename your node or choose whose requests it accepts independently.
+Choose **Set up node** to start the wizard. **Skip for now** leaves the node untouched. You can return through **Settings → Run setup again**, or edit individual settings directly.
+
+1. Choose who the node archives for. **Local only** ignores Nostr requests. **Only me** accepts your 📚 reactions. **Me and people I follow** also checks your Nostr follow list. **Everyone** accepts requests from any account. Only the two account-based choices need your personal npub. The node uses its own key to sign receipts and uploads.
+2. Keep the node name with **Skip**, or enter a new one.
+3. Review the scope and name. For public archiving, you can adjust relays and Blossom servers here. Selecting a personal account leaves the server choices alone. Nothing is published by stepping through the wizard.
 
 An unnamed node gets a random local name like **Wobbly Naan 404** on first start. The dashboard and `naan status` show the same name across restarts. Choose **Node name** and tap the die to roll another, or type your own. Nothing changes until you save. Renaming keeps the same signing key and doesn’t publish a Nostr profile.
 

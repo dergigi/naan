@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-27
+
+### Added
+
+- An optional setup wizard starts with archive scope, then offers a node name and a final review. Run it again from Settings or edit individual settings directly.
+- The wizard asks for a personal npub only for requests from yourself or people you follow. You can paste a `nostr:npub…` link and check the account on review.
+
 ## [0.23.0] - 2026-12-27
 
 ### Added
