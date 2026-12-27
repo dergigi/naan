@@ -18,7 +18,7 @@ var names = NameOptions{
 		"Floppy", "Giddy", "Clumsy", "Crispy", "Dizzy", "Doughy",
 		"Spicy", "Squishy", "Loopy", "Hangry", "Bouncy", "Puffy",
 	},
-	Breads: []string{"Naan", "Flatbread"},
+	Breads: []string{"Naan", "Flatbread", "Pita", "Roti", "Chapati", "Paratha", "Lavash"},
 }
 
 // Keep the fallback separate so an unnamed node still follows network defaults

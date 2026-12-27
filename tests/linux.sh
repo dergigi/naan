@@ -15,7 +15,7 @@ sleep 1
 kill -0 "$pid"
 naan status | grep 'NAAN · local'
 name=$(naan status | sed -n '1p')
-[[ $name =~ ^[A-Z][a-z]+\ (Naan|Flatbread)\ [1-9][0-9]{2}$ ]]
+[[ $name =~ ^[A-Z][a-z]+\ (Naan|Flatbread|Pita|Roti|Chapati|Paratha|Lavash)\ [1-9][0-9]{2}$ ]]
 file=$(naan archive https://example.com/)
 grep -q 'Example Domain' "$file"
 grep -q 'Content-Security-Policy' "$file"

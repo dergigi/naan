@@ -58,7 +58,7 @@ func TestGeneratedName(t *testing.T) {
 	os.Chmod(dir, 0700)
 	n := testNode(t, dir, Defaults())
 	before, err := n.Status()
-	if err != nil || !regexp.MustCompile(`^[A-Z][a-z]+ (Naan|Flatbread) [1-9][0-9]{2}$`).MatchString(before.Name) {
+	if err != nil || !regexp.MustCompile(`^[A-Z][a-z]+ (Naan|Flatbread|Pita|Roti|Chapati|Paratha|Lavash) [1-9][0-9]{2}$`).MatchString(before.Name) {
 		t.Fatal(before.Name, err)
 	}
 	if err = n.Configure(Settings{Policy: "self", Owner: before.Identity}); err != nil {

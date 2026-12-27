@@ -70,7 +70,8 @@ try {
   assert.match(await p.innerText("#jobs"), /first capture/);
   const open = (name) =>
     p.locator("#review button").filter({ hasText: name }).click();
-  const pattern = /^[A-Z][a-z]+ (Naan|Flatbread) [1-9][0-9]{2}$/;
+  const pattern =
+    /^[A-Z][a-z]+ (Naan|Flatbread|Pita|Roti|Chapati|Paratha|Lavash) [1-9][0-9]{2}$/;
   const generated = await p.innerText("#node-name");
   assert.match(generated, pattern);
   await check("start");
