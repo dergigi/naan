@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-27
+
+### Changed
+
+- Publisher and requester now appear as compact @mentions with 18px avatars. Expand the receipt to see the full public keys.
+
 ## [0.19.0] - 2026-12-27
 
 ### Added
