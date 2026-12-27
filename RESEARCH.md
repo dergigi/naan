@@ -1,4 +1,4 @@
-# NAAN Research — Nostr Agentic Archiving Node
+# NAAN Research — Nostr Autonomous Archiving Node
 
 ## The Vision
 

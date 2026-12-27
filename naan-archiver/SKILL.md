@@ -5,7 +5,7 @@ description: "Decentralized web archiving on Nostr + Blossom. Archive URLs (web 
 
 # NAAN Archiver
 
-Turn any OpenClaw agent into a Nostr Agentic Archiving Node. Archives web content to Blossom (content-addressed blob storage) and indexes it on Nostr via kind 4554 events, with optional Bitcoin-anchored timestamps via OpenTimestamps.
+Turn any OpenClaw agent into a Nostr Autonomous Archiving Node. Archives web content to Blossom (content-addressed blob storage) and indexes it on Nostr via kind 4554 events, with optional Bitcoin-anchored timestamps via OpenTimestamps.
 
 ## Setup
 

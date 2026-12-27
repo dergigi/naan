@@ -1,4 +1,4 @@
-# 🫓 NAAN — Nostr Agentic Archiving Node
+# 🫓 NAAN — Nostr Autonomous Archiving Node
 
 A decentralized Internet Archive built on Nostr + Blossom. No single point of failure. Content-addressed storage. Censorship-resistant by design.
 
