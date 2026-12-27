@@ -189,18 +189,33 @@
             </fieldset>
             <div id="identity" hidden>
               <label for="owner">Your npub or NIP-05 address</label>
-              <input
-                id="owner"
-                placeholder="you@example.org or dergigi.com"
-                aria-describedby="owner-note"
-                autocapitalize="off"
-                autocomplete="off"
-                spellcheck="false"
-              />
-              <p id="owner-note">
+              <div class="owner-field">
+                <input
+                  id="owner"
+                  placeholder="you@example.org or dergigi.com"
+                  aria-describedby="owner-note"
+                  autocapitalize="off"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <span id="lookup" hidden aria-hidden="true">
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="m4 12 5 5L20 6" />
+                  </svg>
+                </span>
+              </div>
+              <p id="owner-note" role="status">
                 Use your personal identity. The node signs with its own key.
               </p>
-              <p id="lookup" role="status" hidden></p>
             </div>
             <p id="policy-note" aria-live="polite"></p>
           </section>

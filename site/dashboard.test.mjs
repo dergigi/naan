@@ -323,14 +323,22 @@ try {
   await p.fill("#owner", "missing.example");
   await next();
   await p.getByText("no NIP-05 entry for this name").waitFor();
+  assert(await p.isHidden("#lookup"));
   await p.fill("#owner", "alice@example.org");
   await next();
-  await p.waitForSelector("#lookup code");
+  await p.waitForSelector("#lookup");
   await p.fill("#owner", "dergigi.com");
   assert(await p.isHidden("#lookup"));
   await next();
-  await p.waitForSelector("#lookup code");
-  assert.equal(await p.innerText("#lookup code"), account);
+  await p.waitForSelector("#lookup");
+  assert.equal(await p.inputValue("#owner"), "dergigi.com");
+  assert.equal(await p.innerText("#next"), "Continue");
+  assert(!(await p.innerText("#access")).includes(account));
+  assert.equal(
+    await p.locator("#lookup").evaluate((el) => getComputedStyle(el).color),
+    "rgb(21, 115, 71)",
+  );
+  assert.match(await p.textContent("#owner-note"), /lookup successful/);
   assert.deepEqual(lookups, [
     "missing.example",
     "alice@example.org",

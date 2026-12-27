@@ -372,11 +372,29 @@ dialog::backdrop {
   margin: 18px 0 12px;
   font-weight: 620;
 }
+.owner-field {
+  position: relative;
+  margin-top: 6px;
+}
 #lookup {
-  padding: 10px 12px;
-  background: var(--wash);
-  border-radius: 8px;
-  color: var(--ink);
+  position: absolute;
+  inset: 0 12px 0 auto;
+  display: grid;
+  align-items: center;
+  pointer-events: none;
+  color: #157347;
+}
+#owner:has(+ #lookup:not([hidden])) {
+  padding-right: 44px;
+}
+#owner-note.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: 0;
 }
 #example-download {
   margin-top: 14px;
@@ -391,7 +409,6 @@ dialog::backdrop {
 #owner {
   font-weight: 400;
   font-size: 16px;
-  margin-top: 6px;
 }
 fieldset {
   min-width: 0;

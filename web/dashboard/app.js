@@ -197,7 +197,7 @@ function resetLookup() {
   lookup = null;
   resolvedOwner = null;
   $("lookup").hidden = true;
-  $("lookup").replaceChildren();
+  $("owner-note").classList.remove("sr-only");
   if (page !== "access") return;
   $("next").disabled = false;
   $("owner-note").textContent = needsLookup()
@@ -218,8 +218,7 @@ async function lookupOwner() {
   lookup = request;
   issue("");
   $("next").disabled = true;
-  $("lookup").hidden = false;
-  $("lookup").textContent = "Looking up your public key…";
+  $("owner-note").textContent = "Looking up your public key…";
   try {
     const { Owner } = await api(
       "resolve-owner",
@@ -229,13 +228,13 @@ async function lookupOwner() {
     if (request.signal.aborted) return;
     if (!/^npub1[a-z0-9]{58}$/.test(Owner)) throw Error("No public key found.");
     resolvedOwner = { address, npub: Owner };
-    $("lookup").textContent = "Check this key. Only the npub will be saved.";
-    add($("lookup"), "code", Owner);
-    $("next").textContent = "Use this npub";
-    $("lookup").scrollIntoView({ block: "nearest" });
+    $("lookup").hidden = false;
+    $("owner-note").classList.add("sr-only");
+    $("owner-note").textContent = "NIP-05 lookup successful.";
+    $("next").textContent = wizard && !editingRow ? "Continue" : "Review";
   } catch (e) {
     if (request.signal.aborted) return;
-    $("lookup").hidden = true;
+    $("owner-note").textContent = "";
     issue(e.message);
   } finally {
     if (lookup === request) {
