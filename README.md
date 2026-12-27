@@ -8,12 +8,12 @@ Save web pages as single HTML files. Keep them on your computer or publish signe
 
 ### Install on Omarchy or another x86-64 Linux desktop
 
-The [Linux release](https://github.com/dergigi/naan/releases/tag/v0.25.1) includes the `naand` daemon, the `naan` CLI and a local dashboard. Use your normal user account. No sudo, Go, Node.js, OpenClaw, browser extension or Nostr account is needed.
+The [Linux release](https://github.com/dergigi/naan/releases/tag/v0.26.0) includes the `naand` daemon, the `naan` CLI and a local dashboard. Use your normal user account. No sudo, Go, Node.js, OpenClaw, browser extension or Nostr account is needed.
 
 ```bash
-mkdir -p ~/Downloads/naan-0.25.1
-cd ~/Downloads/naan-0.25.1
-release=https://github.com/dergigi/naan/releases/download/v0.25.1
+mkdir -p ~/Downloads/naan-0.26.0
+cd ~/Downloads/naan-0.26.0
+release=https://github.com/dergigi/naan/releases/download/v0.26.0
 curl -fLO "$release/naan-linux-amd64.tar.gz" &&
 curl -fLO "$release/SHA256SUMS" &&
 sha256sum -c SHA256SUMS &&
@@ -40,9 +40,9 @@ The dashboard command prints a private link to the embedded interface at `127.0.
 
 ### Customize your node
 
-Paste a URL and choose **Save** to archive locally. Expand a recent capture to see its URL or use the download icon for the HTML file. **Node details** shows relay health, the archive folder and your node’s public key.
+Paste a URL and choose **Save** to archive locally. Expand a recent capture to see its URL or use the download icon for the HTML file. Open **Settings → Node details** for relay health, the archive folder and your node’s public key. If public archiving is active, you can pause it there.
 
-Choose **Set up node** to start the wizard. **Skip for now** leaves the node untouched. You can return through **Settings → Run setup again**, or edit individual settings directly.
+Choose **Set up node** to open the full-screen wizard. **Skip for now** leaves the node untouched. You can return through **Settings → Run setup again**, or edit individual settings directly.
 
 1. Choose who the node archives for. **Local only** ignores Nostr requests. **Only me** accepts your 📚 reactions. **Me and people I follow** also checks your Nostr follow list. **Everyone** accepts requests from any account. For the two account-based choices, enter your personal npub or a NIP-05 address. The node uses its own key to sign receipts and uploads.
 2. Keep the node name with **Skip**, or enter a new one.

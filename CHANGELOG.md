@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-27
+
+### Added
+
+- Random node names now include Pita, Roti, Chapati, Paratha and Lavash alongside Naan and Flatbread. Existing names stay unchanged.
+
+### Changed
+
+- The setup wizard takes the full screen on phones and desktops. Quick edits still open in Settings.
+- Moved node details and the pause control from the dashboard footer to **Settings → Node details**.
+
 ## [0.25.1] - 2026-12-27
 
 ### Changed
