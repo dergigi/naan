@@ -27,8 +27,8 @@ set -eu
 read -r header
 echo "${header##* }" | openssl base64 -d -A | jq -e '.kind==24242' >/dev/null
 case "$*" in
- *primal*) echo '<html>Unavailable</html>'; exit ;;
- *hzrd*) echo '{"sha256":"wrong","url":"https://bad.example"}'; exit ;;
+ *hzrd*) echo '<html>Unavailable</html>'; exit ;;
+ *sovereign*) echo '{"sha256":"wrong","url":"https://bad.example"}'; exit ;;
 esac
 file=${!#}
 sha=$(sha256sum "${file#@}" | cut -d' ' -f1)
@@ -44,6 +44,7 @@ chmod +x "$BOX"/{curl,nak,single-file,ots}
 export PATH="$BOX:$PATH"
 bash "$BOX/archive-url.sh" https://fixture.invalid > "$BOX/log"
 jq -es 'map(.kind)==[4554,30041] and all(.[]; [.tags[]|select(.[0]=="url")]|length==3)' "$BOX/events"
+grep -q "✓ https://blossom.primal.net" "$BOX/log"
 id=$(head -1 "$BOX/events" | jq -r .id)
 grep -F "Event:    $id" "$BOX/log"
 test -f "$OTS_DIR/$id.ots"
