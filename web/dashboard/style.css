@@ -1,0 +1,201 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0 auto;
+  padding: 0 22px 48px;
+  max-width: 850px;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  color: #17284b;
+}
+header,
+h2,
+article,
+#save {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header {
+  margin: 22px 0 32px;
+}
+header b {
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+}
+header span,
+small,
+p,
+footer {
+  color: #51637e;
+}
+header strong {
+  margin-left: auto;
+  background: #edf3fa;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 14px;
+}
+.capture {
+  padding: 26px 30px;
+  background: #eff5fc;
+  border-top: 4px solid #183566;
+  border-radius: 0 0 10px 10px;
+}
+h1,
+h2 {
+  font:
+    700 33px/1.25 Georgia,
+    serif;
+  margin: 0 0 16px;
+}
+h2 {
+  font-size: 24px;
+  flex-wrap: wrap;
+}
+h2 small {
+  margin-left: auto;
+  font: 500 14px system-ui;
+}
+section + section,
+footer {
+  padding: 28px 0;
+  border-bottom: 1px solid #d6e0ed;
+}
+p {
+  margin: 10px 0 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+input:not([type="radio"]) {
+  width: 100%;
+  min-width: 0;
+  background: white;
+  border: 1px solid #93a6c1;
+  border-radius: 6px;
+  padding: 12px;
+}
+button,
+summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+button {
+  border: none;
+  background: #ffcf60;
+  padding: 13px 18px;
+  white-space: nowrap;
+  border-radius: 6px;
+}
+button:hover {
+  background: #ffbb35;
+}
+article {
+  border-bottom: 1px solid #e0e7f0;
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+}
+article div {
+  flex: 1;
+  min-width: 0;
+}
+article small {
+  display: block;
+}
+article button,
+#pause {
+  color: #2154ac;
+  background: #edf3fa;
+  padding: 10px 12px;
+}
+article span {
+  font-size: 14px;
+}
+summary {
+  color: #2154ac;
+  padding: 14px 0;
+}
+fieldset {
+  border: none;
+  padding: 0;
+  margin: 6px 0 18px;
+}
+legend,
+#identity {
+  font-weight: 600;
+}
+label {
+  display: block;
+  padding: 5px 0;
+}
+input[type="radio"] {
+  accent-color: #2154ac;
+}
+#owner,
+#pause {
+  margin-top: 8px;
+}
+.notice {
+  max-width: 62ch;
+  margin: 12px 0 18px;
+}
+footer {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  border: none;
+}
+code {
+  display: block;
+}
+#error:not(:empty) {
+  padding: 15px;
+  background: #fff2ca;
+  color: #652914;
+  margin-bottom: 16px;
+}
+@media (max-width: 600px) {
+  body {
+    padding: 0 14px 26px;
+  }
+  header {
+    gap: 7px;
+    margin: 14px 0 20px;
+  }
+  header span {
+    display: none;
+  }
+  header b {
+    font-size: 26px;
+  }
+  header strong {
+    font-size: 12px;
+  }
+  h1 {
+    font-size: 27px;
+  }
+  h2 {
+    font-size: 21px;
+  }
+  .capture {
+    padding: 17px;
+  }
+  #save {
+    display: grid;
+    grid-template-columns: 100%;
+  }
+  article {
+    flex-wrap: wrap;
+    gap: 6px 15px;
+  }
+  article div {
+    flex-basis: 100%;
+  }
+}

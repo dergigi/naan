@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NAAN · Local node</title>
+    <link rel="icon" href="/naan.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <img width="48" height="48" src="/naan.svg" alt="" /><b>NAAN</b
+      ><span>Archiving node</span><strong id="state">Connecting…</strong>
+    </header>
+    <main>
+      <p role="alert" id="error"></p>
+      <div id="panel" hidden>
+        <section class="capture">
+          <h1>Save a website</h1>
+          <form id="save">
+            <input
+              id="url"
+              aria-label="Website URL"
+              type="url"
+              placeholder="https://example.org/article"
+              required
+            /><button>Archive locally</button>
+          </form>
+          <p>One HTML file on this computer. Nothing gets published.</p>
+        </section>
+        <section>
+          <h2>Recent activity <small id="stats"></small></h2>
+          <div id="jobs"></div>
+          <p id="location"></p>
+        </section>
+        <section>
+          <h2>📚 Archive requests</h2>
+          <p id="current"></p>
+          <button id="pause" hidden>Pause public archiving</button>
+          <details id="settings">
+            <summary>Configure public archiving</summary>
+            <form id="configure">
+              <fieldset>
+                <legend>Accept website requests from</legend>
+                <label
+                  ><input type="radio" name="policy" value="self" checked />
+                  Myself</label
+                >
+                <label
+                  ><input type="radio" name="policy" value="follows" /> Me and
+                  people I follow</label
+                >
+                <label
+                  ><input type="radio" name="policy" value="everyone" />
+                  Everyone</label
+                >
+              </fieldset>
+              <label id="identity"
+                >Your personal Nostr public key<input
+                  id="owner"
+                  placeholder="npub1…"
+                  autocomplete="off"
+                  required
+              /></label>
+              <p class="notice">
+                This publishes copies to Blossom and signed receipts to Nostr.
+                Requests from the last 24 hours are eligible. Never enter a
+                private key.
+              </p>
+              <button>Start public archiving</button>
+            </form>
+          </details>
+        </section>
+        <footer>Node identity <code id="key"></code></footer>
+      </div>
+    </main>
+  </body>
+</html>
