@@ -1,3 +1,4 @@
+import { profiles } from "./profiles.js";
 import "./requests.js";
 import { timeline } from "./timeline.js";
 import { openReader, day, restoreReader } from "./reader.js";
@@ -71,11 +72,45 @@ const challenge = (title) =>
 function open(item) {
   openReader(item, [...feed.values(), ...historyItems.values()]);
 }
-function identifier(container, label, value, expand) {
+function identifier(container, label, value, expand, profile) {
   const line = node(container, "div", "", "identifier");
   node(line, "dt", label);
   const field = node(line, "dd", "");
   const code = node(field, "code", value);
+  if (profile) {
+    profile.then(({ name, picture }) => {
+      if (!name && !picture) return;
+      const person = document.createElement("span");
+      person.className = "person";
+      const avatar = node(
+        person,
+        "span",
+        Array.from(name || value)[0].toUpperCase(),
+        "avatar",
+      );
+      avatar.setAttribute("aria-hidden", "true");
+      if (picture) {
+        const image = new Image();
+        image.alt = "";
+        image.referrerPolicy = "no-referrer";
+        image.onload = () => avatar.replaceChildren(image);
+        image.src = picture;
+      }
+      const text = node(person, "span", "", "identity-text");
+      if (name) node(text, "bdi", name);
+      code.replaceWith(person);
+      text.append(code);
+      if (name) {
+        const short = node(
+          text,
+          "small",
+          value.slice(0, 6) + "…" + value.slice(-4),
+        );
+        short.title = value;
+        code.className = "resolved-key";
+      }
+    });
+  }
   const copy = node(field, "button", "", "copy");
   copy.setAttribute("aria-label", "Copy " + label);
   copy.title = "Copy " + label;
@@ -115,9 +150,11 @@ function receipt(panel, item) {
   const heading = node(ids, "h3", "Nostr receipt");
   node(heading, "small", "Kind " + e.kind);
   const fields = node(ids, "dl", "");
+  const profile = profiles([e.pubkey, requester]);
+  identifier(fields, "Publisher", e.pubkey, expand, profile(e.pubkey));
+  if (requester)
+    identifier(fields, "Requester", requester, expand, profile(requester));
   for (const [label, value] of Object.entries({
-    Publisher: e.pubkey,
-    Requester: requester,
     "Event ID": e.id,
     "SHA-256": hash,
   })) {
