@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.2] - 2026-12-27
+
+### Changed
+
+- NAAN now stands for Nostr Autonomous Archiving Node. Updated the viewer, social preview and documentation.
+
 ## [0.19.1] - 2026-12-27
 
 ### Changed
