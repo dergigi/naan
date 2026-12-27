@@ -39,7 +39,11 @@ function metadata(html) {
 }
 
 test("index, page, mirror and video share complete crawler metadata safely", () => {
-  assert.equal(metadata(template)["og:image"], origin + "/naan-preview.png");
+  const home = metadata(template);
+  assert.equal(home["og:image"], origin + "/naan-preview.png");
+  for (const key of ["title", "og:title", "og:image:alt"]) {
+    assert.match(home[key], /Nostr Autonomous Archiving Node/);
+  }
   for (const mirror of [undefined, "2"]) {
     const html = archiveHTML(template, id, mirror, item);
     assert.equal(html.match(/<script/g).length, 1);

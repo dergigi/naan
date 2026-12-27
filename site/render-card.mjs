@@ -13,12 +13,12 @@ try {
       body { margin:0; background:#f1f5fa; color:#17284b; font-family:"Avenir Next","Segoe UI",sans-serif }
       main { height:560px; display:flex; align-items:center; justify-content:center; gap:48px }
       main svg { width:300px }
-      strong { display:block; font-size:198px; font-weight:900; letter-spacing:-.025em; line-height:1 }
+      strong { display:block; text-align:center; font-size:198px; font-weight:900; letter-spacing:-.025em; line-height:1 }
       span { display:block; font-size:39px; font-weight:600; color:#2456ac; text-align:center }
       footer { position:absolute; bottom:0; background:#17284b; width:100%; height:58px }
       footer svg { position:absolute; bottom:100%; display:block }
     </style>
-    <main>${logo}<div><strong>NAAN</strong><span>Nostr Agentic Archiving Node</span></div></main>
+    <main>${logo}<div><strong>NAAN</strong><span>Nostr Autonomous Archiving Node</span></div></main>
     <footer><svg viewBox="0 0 1200 100" width="1200" height="100">
       ${Array.from({ length: 120 }, (_, i) => {
         const height =

@@ -310,7 +310,7 @@ function stop() {
 }
 
 const initialTitle = readerPath().startsWith("/archive/")
-  ? "NAAN — Nostr Agentic Archiving Node | Archive Search"
+  ? "NAAN — Nostr Autonomous Archiving Node | Archive Search"
   : document.title;
 export function restoreReader() {
   const match =
