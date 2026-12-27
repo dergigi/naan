@@ -292,16 +292,20 @@ function changed() {
   return JSON.stringify(draft) !== JSON.stringify(initial);
 }
 
+function networkChanged() {
+  return Object.values(serverKey).some(
+    (key) =>
+      JSON.stringify(draft.Profile[key]) !==
+      JSON.stringify(initial.Profile[key]),
+  );
+}
+
 function needsConfirmation() {
-  if (draft.Policy === "local") return false;
   return (
-    draft.Policy !== initial.Policy ||
-    draft.Owner !== initial.Owner ||
-    Object.values(serverKey).some(
-      (key) =>
-        JSON.stringify(draft.Profile[key]) !==
-        JSON.stringify(initial.Profile[key]),
-    )
+    draft.Policy !== "local" &&
+    (draft.Policy !== initial.Policy ||
+      draft.Owner !== initial.Owner ||
+      networkChanged())
   );
 }
 
@@ -325,7 +329,7 @@ function overview() {
     ["access", "Archive scope", policies[draft.Policy]],
     ["label", "Node name", draft.Profile.Name],
   ];
-  if (!wizard || draft.Policy !== "local") {
+  if (!wizard || draft.Policy !== "local" || networkChanged()) {
     rows.push(
       ["relay", "Nostr relays", draft.Profile.Relays.length],
       ["blossom", "Blossom servers", draft.Profile.Mirrors.length],
@@ -338,7 +342,14 @@ function overview() {
       if (!saving) show(key, true);
     };
     add(row, "span", title);
-    add(row, "small", value);
+    const detail = add(row, "small", value);
+    if (key === "access" && draft.Owner) {
+      add(
+        detail,
+        "span",
+        draft.Owner.slice(0, 9) + "…" + draft.Owner.slice(-6),
+      );
+    }
   }
 }
 

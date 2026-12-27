@@ -7,6 +7,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
+import { npubEncode } from "nostr-tools/nip19";
 
 const home = await mkdtemp(join(tmpdir(), "naan-dashboard-"));
 const daemon = spawn(new URL("../bin/naand", import.meta.url).pathname, [], {
@@ -175,10 +176,11 @@ try {
   await p.waitForSelector("#customize");
   assert.equal(await p.innerText("#node-name"), replacement);
   assert.deepEqual(lastWrite.Profile.Mirrors, ["https://blossom.example.org"]);
-  // Exercise an already active node with a read-only status fixture.
+  // Use different keys for the requester and the node signing the receipts.
+  const account = npubEncode("a".repeat(64));
   await p.route("**/api/status", async (route) => {
     const s = await (await route.fetch()).json();
-    s.Settings = { Policy: "self", Owner: s.Identity, Profile: null };
+    s.Settings = { Policy: "self", Owner: account, Profile: null };
     s.Name = "Squishy Flatbread 888";
     s.Reachable = 3;
     s.Saved = 4;
@@ -209,7 +211,8 @@ try {
   await check("self");
   await click("#run-setup");
   const owner = await p.inputValue("#owner");
-  assert.match(owner, /^npub1/);
+  assert.equal(owner, account);
+  assert.notEqual(owner, await p.textContent("#key"));
   assert(await p.isChecked("[value=self]"));
   await check("scope-self");
   await p.check("[value=follows]");
@@ -218,6 +221,7 @@ try {
   await click("#skip");
   assert.match(await p.innerText("#review"), /Me and people I follow/);
   assert.match(await p.innerText("#review"), /Blossom/);
+  assert.match(await p.innerText("#review"), new RegExp(account.slice(-6)));
   await check("scope-follows");
   await next();
   assert.match(await p.innerText("#setup-error"), /Confirm/);
@@ -244,6 +248,44 @@ try {
   assert(await p.isVisible("#confirm-label"));
   await next();
   assert.match(await p.innerText("#setup-error"), /Confirm/);
+  assert.equal(writes, 3);
+  await click("#close");
+  await click("#customize");
+  await click("#run-setup");
+  await next();
+  await click("#skip");
+  await open("Nostr relays");
+  await p.locator("#Relays input[type=checkbox]").first().uncheck();
+  await next();
+  await open("Archive scope");
+  await p.check("[value=local]");
+  await next();
+  assert.match(await p.innerText("#review"), /Nostr relays/);
+  assert.doesNotMatch(
+    await p.innerText("#review"),
+    new RegExp(account.slice(-6)),
+  );
+  await click("#close");
+  // Check a public save entirely in the browser. Do not send it to the daemon.
+  let proposed;
+  await p.route("**/api/settings", (route) => {
+    proposed = route.request().postDataJSON();
+    return route.fulfill({ json: proposed });
+  });
+  await click("#customize");
+  await click("#run-setup");
+  await p.check("[value=follows]");
+  await next();
+  await click("#skip");
+  assert(!proposed);
+  await p.check("#confirm");
+  await next();
+  await p.waitForSelector("#notice:not(:empty)");
+  assert.equal(proposed.Policy, "follows");
+  assert.equal(proposed.Owner, account);
+  assert.equal(proposed.Profile.Name, "Squishy Flatbread 888");
+  assert.deepEqual(proposed.Profile.Relays, original.Relays);
+  assert.deepEqual(proposed.Profile.Mirrors, original.Mirrors);
   assert.equal(writes, 3);
   console.log(
     "Skip, cancel, edit, save, reload, public confirmation and activity passed.",

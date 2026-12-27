@@ -341,7 +341,7 @@ dialog::backdrop {
   width: 100%;
   font-size: 15px;
 }
-#review span {
+#review button > span {
   flex-shrink: 0;
 }
 #review button::after {
@@ -363,6 +363,10 @@ dialog::backdrop {
   margin-left: auto;
   overflow-wrap: anywhere;
 }
+#review small span {
+  display: block;
+  font-size: 13px;
+}
 #identity {
   font-size: 14px;
   margin: 18px 0 12px;
@@ -373,6 +377,7 @@ dialog::backdrop {
   margin-top: 5px;
 }
 #owner {
+  font-weight: 400;
   font-size: 16px;
   margin-top: 6px;
 }
