@@ -1,0 +1,15 @@
+[Unit]
+Description=NAAN website archiver
+After=network.target
+
+[Service]
+ExecStart=%h/.local/bin/naand
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=yes
+
+[Install]
+WantedBy=default.target

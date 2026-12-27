@@ -56,7 +56,7 @@ func dial(ctx context.Context, network, addr string) (net.Conn, error) {
 			return nil, errors.New("non-public destination")
 		}
 	}
-	var d net.Dialer
+	d := net.Dialer{Timeout: 5 * time.Second}
 	for _, ip := range ips {
 		conn, err := d.DialContext(ctx, "tcp4", net.JoinHostPort(ip.String(), port))
 		if err == nil {
@@ -66,7 +66,7 @@ func dial(ctx context.Context, network, addr string) (net.Conn, error) {
 	return nil, errors.New("no reachable public IPv4 address")
 }
 
-var client = &http.Client{Timeout: 15 * time.Second, Transport: &http.Transport{DialContext: dial, MaxResponseHeaderBytes: 1 << 18, IdleConnTimeout: 30 * time.Second}, CheckRedirect: func(r *http.Request, via []*http.Request) error {
+var client = &http.Client{Timeout: 15 * time.Second, Transport: &http.Transport{DialContext: dial, ForceAttemptHTTP2: true, TLSHandshakeTimeout: 6 * time.Second, MaxResponseHeaderBytes: 1 << 18, IdleConnTimeout: 30 * time.Second}, CheckRedirect: func(r *http.Request, via []*http.Request) error {
 	if len(via) > 4 || via[0].Method != "GET" {
 		return errors.New("redirect refused")
 	}
