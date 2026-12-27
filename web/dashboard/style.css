@@ -75,7 +75,7 @@ input {
   font: inherit;
   color: inherit;
 }
-input:not([type="radio"]) {
+input:not([type="radio"], [type="checkbox"]) {
   width: 100%;
   min-width: 0;
   background: white;
@@ -111,6 +111,7 @@ article small {
   display: block;
 }
 article button,
+.secondary,
 #pause {
   color: #2154ac;
   background: #edf3fa;
@@ -142,10 +143,6 @@ input[type="radio"] {
 #owner,
 #pause {
   margin-top: 8px;
-}
-.notice {
-  max-width: 62ch;
-  margin: 12px 0 18px;
 }
 footer {
   overflow-wrap: anywhere;
@@ -197,5 +194,236 @@ code {
   }
   article div {
     flex-basis: 100%;
+  }
+}
+[hidden] {
+  display: none !important;
+}
+.node-heading,
+.bottom,
+.step-top,
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.node-heading h2 {
+  margin-bottom: 3px;
+  overflow-wrap: anywhere;
+}
+.node-heading div {
+  min-width: 0;
+}
+.node-heading p {
+  margin: 0;
+}
+.secondary:hover,
+.plain:hover {
+  background: #ddeafa;
+}
+#notice {
+  color: #246448;
+  font-weight: 600;
+}
+#notice:empty,
+#error:empty {
+  display: none;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog {
+  width: min(520px, 94vw);
+  max-width: 100%;
+  max-height: 92dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  color: #17284b;
+  box-shadow: 0 12px 64px #162b5240;
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: #11244985;
+}
+.step-top {
+  padding: 10px 14px 10px 26px;
+  background: #eff5fc;
+  color: #36507b;
+  font-size: 14px;
+  font-weight: 600;
+}
+.plain {
+  background: transparent;
+  color: #2154ac;
+  padding: 10px 12px;
+}
+#close {
+  font-size: 26px;
+  line-height: 1;
+  width: 44px;
+}
+#steps {
+  display: flex;
+  gap: 3px;
+}
+#steps span {
+  flex: 1;
+  background: #d9e3f2;
+  height: 4px;
+}
+#steps .done {
+  background: #ffbf3d;
+}
+#sheet {
+  padding: 24px 26px 20px;
+}
+#heading {
+  font-size: 28px;
+  outline: none;
+  line-height: 1.15;
+  margin-bottom: 10px;
+}
+.step > p:first-child {
+  margin: 0 0 18px;
+  font-size: 15px;
+}
+.step code {
+  margin-top: 5px;
+  font:
+    13px/1.5 ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+  color: #334e75;
+}
+.keybox {
+  background: #f1f5fb;
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-top: 18px;
+  font-size: 14px;
+}
+#sheet summary {
+  font-size: 14px;
+}
+#sheet label[for] {
+  font-weight: 600;
+}
+#sheet input:not([type="radio"], [type="checkbox"]) {
+  padding: 10px 12px;
+}
+#sheet input:is([type="radio"], [type="checkbox"]) {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin: 3px 0 0;
+  accent-color: #2154ac;
+}
+fieldset {
+  min-width: 0;
+}
+fieldset label,
+.choices label,
+#confirm-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+fieldset label,
+.choices label {
+  padding: 12px;
+  margin: 6px 0;
+  border-radius: 9px;
+  border: 1px solid #d5deec;
+}
+fieldset label:has(:checked),
+.choices label:has(:checked) {
+  background: #f1f6ff;
+  border-color: #789bd2;
+}
+fieldset span {
+  font-weight: 600;
+}
+fieldset small {
+  display: block;
+  font-weight: 400;
+  margin-top: 2px;
+  font-size: 14px;
+}
+.choices label {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.entry {
+  margin: 14px 0 4px;
+  gap: 8px;
+}
+.step .plain {
+  font-size: 14px;
+  margin-left: -10px;
+}
+.warning,
+#setup-error:not(:empty) {
+  border-radius: 8px;
+  background: #fff3cf;
+  padding: 12px 14px;
+  color: #653e09;
+  font-size: 14px;
+}
+#setup-error:not(:empty) {
+  background: #ffe9e5;
+  color: #8c2611;
+  scroll-margin-bottom: 100px;
+}
+dl {
+  display: grid;
+  grid-template-columns: 31% minmax(0, 1fr);
+  gap: 14px 16px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+dt {
+  font-weight: 650;
+}
+dt .plain {
+  display: block;
+  margin: 0 0 0 -8px;
+  padding: 5px 8px;
+  line-height: 1.5;
+}
+dd {
+  margin: 0;
+  white-space: pre-line;
+}
+.bottom {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  border-top: 1px solid #dae2ee;
+  padding: 14px 24px;
+}
+@media (max-width: 550px) {
+  .node-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  #sheet {
+    padding: 18px 16px;
+  }
+  .step-top,
+  .bottom {
+    padding: 10px 14px;
+  }
+  #heading {
+    font-size: 25px;
+  }
+  .bottom button {
+    padding: 12px;
+  }
+  .bottom {
+    gap: 4px;
   }
 }

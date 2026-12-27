@@ -10,7 +10,8 @@
     "test": "node --test archive.test.mjs preview.test.mjs worker.test.mjs",
     "test:reader": "node reader.test.mjs",
     "test:requests": "node request.test.mjs",
-    "build:nsite": "vite build --mode nsite"
+    "build:nsite": "vite build --mode nsite",
+    "test:dashboard": "node dashboard.test.mjs"
   },
   "keywords": [],
   "author": "",
