@@ -87,6 +87,12 @@ For new HTML captures, SingleFile runs `scripts/reject-consent.js` in the browse
 
 The production archiver runs separately. Deploy `scripts/` together on the worker, keeping its key file, cookies, state directories and archives in place. Check Bash 4+, GNU utilities including timeout, curl, jq, Chromium, SingleFile and a nak version supporting NOSTR_SECRET_KEY. Check scheduler logs for both mention and reaction jobs. The default reaction window is 30 minutes. Use a separate STATE_DIR and --dry-run for historical inspection. Review missed requests before any backfill. The Vercel build neither updates the worker nor signs nsite deployments.
 
+### OpenClaw monitor status
+
+The Linux reaction monitor needs `flock`, GNU `timeout` and `nak verify`. Its final status distinguishes idle and successful runs (exit 0), failures (exit 1) and partial success (exit 2). Individual relay query errors are counted separately. A total outage fails the run. Use a separate STATE_DIR and `--dry-run` for inspection.
+
+Scheduled attempts are limited to three per signed request ID. Keep `.archive-reaction-state/jobs/` with the archives when moving a node. Each job records its attempt count, capture metadata, successful mirror URLs and signed receipt. A retry rechecks for an existing receipt before resuming. After exhaustion inspect the request, relay availability and stored files before any manual recovery. Never delete the processed list to trigger a retry.
+
 ## Advanced capture pipeline
 
 ```

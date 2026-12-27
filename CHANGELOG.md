@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-27
+
+### Fixed
+
+- The OpenClaw reaction monitor now reports failed and partially successful runs to the scheduler. It limits each request to three attempts and prevents overlapping runs.
+- The worker verifies requests and checks for existing signed receipts before capture. It preserves URL tags, links the receipt to the request and verifies the published event by ID on a viewer relay.
+- Retries reuse captured files, successful mirror uploads and the signed receipt. Access-denied pages are rejected before upload.
+
 ## [0.18.0] - 2026-12-26
 
 ### Added
