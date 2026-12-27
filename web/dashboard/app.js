@@ -42,26 +42,27 @@ let previous = "",
 function render(s) {
   statusData = s;
   const profile = s.Settings.Profile;
-  const network = profile || s.Defaults;
-  $("node-name").textContent = profile?.Name || "Your node is ready";
-  $("summary").textContent = profile
-    ? network.Relays.length +
-      " Nostr " +
-      (network.Relays.length === 1 ? "relay" : "relays") +
-      " · " +
-      network.Mirrors.length +
-      " Blossom " +
-      (network.Mirrors.length === 1 ? "server" : "servers")
-    : "Optional setup · Name your node, choose who can request pages and pick your servers.";
-  $("customize").textContent = profile ? "Node settings" : "Set up node";
+  $("node-name").textContent = profile?.Name || "NAAN";
+  $("settings-label").textContent = profile ? "Settings" : "Set up node";
+  $("customize").hidden = false;
   $("panel").hidden = false;
-  $("state").textContent =
-    s.Settings.Policy === "local"
-      ? "Local only"
-      : "Public · " + policies[s.Settings.Policy];
-  $("stats").textContent = s.Saved + " saved · " + s.Pending + " pending";
+  const local = s.Settings.Policy === "local";
+  $("state").textContent = local
+    ? "Local only"
+    : s.Message
+      ? "Check relays"
+      : "Public · " +
+        (s.Settings.Policy === "follows"
+          ? "My follows"
+          : policies[s.Settings.Policy]);
+  $("state").classList.toggle("attention", !local && !!s.Message);
+  $("stats").textContent = s.Pending
+    ? s.Pending + " pending"
+    : s.Saved
+      ? s.Saved + " saved"
+      : "";
   $("key").textContent = s.Identity;
-  $("location").textContent = "Saved in " + s.Directory + "/archives";
+  $("location").textContent = s.Directory + "/archives";
   $("current").textContent =
     s.Settings.Policy === "local"
       ? "Relay monitoring is off. You can still save websites here."
@@ -78,20 +79,61 @@ function render(s) {
   if (!s.Jobs?.length) add(jobs, "p", "Your first capture will appear here.");
   for (const j of s.Jobs ?? []) {
     const line = add(jobs, "article", "");
-    const text = add(line, "div", "");
-    add(text, "b", j.Title || new URL(j.URL).hostname);
-    add(text, "small", j.URL);
-    if (j.Error) add(text, "small", j.Error);
-    add(line, "span", j.State);
-    if (j.Path) add(line, "button", "Save as…").onclick = () => download(j);
+    const info = add(line, "details", "");
+    const summary = add(info, "summary", "");
+    const host = new URL(j.URL).hostname;
+    add(summary, "b", j.Title || host);
+    const status = add(
+      summary,
+      "small",
+      (j.Title ? host + " · " : "") + j.State,
+    );
+    if (j.Error) status.className = "attention";
+    add(info, "p", j.URL);
+    if (j.Error) add(info, "p", j.Error).className = "attention";
+    if (j.Path) {
+      const button = $("download").content.firstElementChild.cloneNode(true);
+      button.title = "Download HTML";
+      button.setAttribute(
+        "aria-label",
+        "Download HTML for " + (j.Title || host),
+      );
+      button.onclick = () => download(j);
+      line.append(button);
+    }
   }
+  showJobs();
 }
+function showJobs() {
+  const more = $("more");
+  const expanded = more.getAttribute("aria-expanded") === "true";
+  const rows = [...$("jobs").querySelectorAll("article")];
+  rows.forEach((row, i) => (row.hidden = !expanded && i >= 3));
+  const errors = rows
+    .slice(3)
+    .filter((row) => row.querySelector(".attention")).length;
+  more.hidden = rows.length <= 3;
+  more.textContent = expanded
+    ? "Show fewer"
+    : "Show " +
+      (rows.length - 3) +
+      " more" +
+      (errors ? " (" + errors + " with issues)" : "");
+}
+$("more").onclick = () => {
+  $("more").setAttribute(
+    "aria-expanded",
+    $("more").getAttribute("aria-expanded") !== "true",
+  );
+  showJobs();
+};
 async function refresh() {
   try {
     render(await api("status"));
   } catch (e) {
     $("state").textContent = "Disconnected";
     $("panel").hidden = true;
+    $("customize").hidden = true;
     error(e);
   }
 }

@@ -10,11 +10,30 @@
   </head>
   <body>
     <header>
-      <img width="48" height="48" src="/naan.svg" alt="" /><b>NAAN</b
-      ><span>Archiving node</span><strong id="state">Connecting…</strong>
+      <img width="42" height="42" src="/naan.svg" alt="" />
+      <div class="brand">
+        <b id="node-name">NAAN</b><small id="state">Connecting…</small>
+      </div>
+      <button id="customize" class="secondary" hidden>
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M3 7h3m6 0h9M3 17h9m6 0h3" />
+          <circle cx="9" cy="7" r="3" />
+          <circle cx="15" cy="17" r="3" /></svg
+        ><span id="settings-label">Set up node</span>
+      </button>
     </header>
     <main>
       <p role="alert" id="error"></p>
+      <p role="status" id="notice"></p>
       <div id="panel" hidden>
         <section class="capture">
           <h1>Save a website</h1>
@@ -23,36 +42,49 @@
               id="url"
               aria-label="Website URL"
               type="url"
-              placeholder="https://example.org/article"
+              placeholder="Paste a URL"
+              autocapitalize="off"
+              spellcheck="false"
               required
-            /><button>Archive locally</button>
+            />
+            <button>Save</button>
           </form>
-          <p>One HTML file on this computer. Nothing gets published.</p>
-        </section>
-        <section id="node">
-          <div class="node-heading">
-            <div>
-              <h2 id="node-name">Your node is ready</h2>
-              <p id="summary"></p>
-            </div>
-            <button type="button" class="secondary" id="customize">
-              Set up node
-            </button>
-          </div>
-          <p id="current"></p>
-          <button type="button" id="pause" hidden>
-            Pause public archiving
-          </button>
-          <p role="status" id="notice"></p>
+          <p>One HTML file on your node. Nothing gets published.</p>
         </section>
         <section>
           <h2>Recent activity <small id="stats"></small></h2>
           <div id="jobs"></div>
-          <p id="location"></p>
+          <button type="button" class="plain" id="more" hidden>
+            Show more
+          </button>
         </section>
-        <footer>Node public key <code id="key"></code></footer>
+        <details id="node">
+          <summary>Node details</summary>
+          <p id="current"></p>
+          <button type="button" id="pause" hidden>
+            Pause public archiving
+          </button>
+          <p>Archive folder<code id="location"></code></p>
+          <p>Node public key<code id="key"></code></p>
+        </details>
       </div>
     </main>
+    <template id="download"
+      ><button class="download plain">
+        <svg
+          width="21"
+          height="21"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+        </svg></button
+    ></template>
     <dialog id="setup" aria-labelledby="heading">
       <form id="configure" novalidate>
         <div class="step-top">
