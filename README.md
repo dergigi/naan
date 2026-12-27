@@ -2,6 +2,8 @@
 
 Save web pages as single HTML files. Keep them on your computer or publish signed receipts on Nostr and copies on Blossom. Browse public archives at [naan.dergigi.com](https://naan.dergigi.com).
 
+[Why NAAN exists](PHILOSOPHY.md) explains how a page should survive the loss of the node that saved it, the servers that host it and our own website.
+
 ## Quick start
 
 ### Install on Omarchy or another x86-64 Linux desktop
