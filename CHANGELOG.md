@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-27
+
+### Added
+
+- Install the standalone Go daemon, CLI and embedded dashboard as a Linux x86-64 user service. Local capture saves a single HTML file without publishing.
+- Opt in to processing signed 📚 reactions from yourself, your follows or everyone. A persistent SQLite queue records captures, mirror uploads and signed receipts for retries.
+- Added a Linux installation and restart smoke test and offline fixtures for the public request flow.
+
+### Changed
+
+- The viewer sends NIP-73 website references alongside the existing URL tag. The lightweight Node.js worker now accepts signed 📚 URL reactions without a NAAN hashtag.
+
+
 ## [0.19.2] - 2026-12-27
 
 ### Changed
