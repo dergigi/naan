@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.25.1] - 2026-12-27
+
+### Changed
+
+- Successful NIP-05 lookups show a green checkmark beside the address. Editing the address clears the checkmark. Screen readers announce the result.
+
 ## [0.25.0] - 2026-12-27
 
 ### Added
