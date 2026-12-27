@@ -26,11 +26,16 @@ try {
   });
   p.setDefaultTimeout(4000);
   const captures = [];
+  let exampleJob;
   await p.route("**/api/archive", (route) => {
     const { URL } = route.request().postDataJSON();
     captures.push(URL);
     if (URL === "https://127.0.0.1/")
       return route.fulfill({ status: 400, body: "use a public website" });
+    if (URL === "https://github.com/dergigi/naan") {
+      exampleJob = { ID: "example", State: "queued", URL };
+      return route.fulfill({ json: exampleJob });
+    }
     return route.fulfill({
       json: { ID: "fixture", State: "saved", URL, Path: "/fixture.html" },
     });
@@ -213,6 +218,7 @@ try {
       Path: "/fixture",
       State: i ? "published" : "saved",
     }));
+    if (exampleJob) s.Jobs.unshift(exampleJob);
     await route.fulfill({ json: s });
   });
   await p.setViewportSize({ width: 448, height: 880 });
@@ -342,10 +348,20 @@ try {
     "https://example.org/article",
   ]);
   await next();
-  await p.waitForSelector("#example-download");
+  await p.getByText(/Queued for local capture/).waitFor();
+  assert(await p.isHidden("#example-download"));
+  exampleJob.State = "saved";
+  exampleJob.Path = "/fixture.html";
+  await p.waitForSelector("#example-download", { timeout: 8000 });
   assert.equal(captures.length, 3);
   assert.equal(captures[2], "https://github.com/dergigi/naan");
   await check("example-saved");
+  await p.route("**/api/files/example", (route) =>
+    route.fulfill({ body: "<html>NAAN</html>" }),
+  );
+  const download = p.waitForEvent("download");
+  await click("#example-download");
+  assert.equal((await download).suggestedFilename(), "github.com.html");
   await click("#back");
   assert.equal(proposed.Policy, "follows");
   assert.equal(proposed.Owner, account);
@@ -354,7 +370,7 @@ try {
   assert.deepEqual(proposed.Profile.Mirrors, original.Mirrors);
   assert.equal(writes, 3);
   console.log(
-    "Skip, cancel, edit, save, reload, public confirmation and activity passed.",
+    "Setup, NIP-05, scope confirmation, local capture, download and activity passed.",
   );
 } finally {
   if (browser) await browser.close();

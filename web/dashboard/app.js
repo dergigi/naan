@@ -200,6 +200,9 @@ function resetLookup() {
   $("lookup").replaceChildren();
   if (page !== "access") return;
   $("next").disabled = false;
+  $("owner-note").textContent = needsLookup()
+    ? "The node will ask this domain for the public key."
+    : "Use your personal identity. The node signs with its own key.";
   $("next").textContent = needsLookup()
     ? "Look up"
     : wizard && !editingRow
@@ -211,6 +214,7 @@ $("owner").oninput = resetLookup;
 setup.onclose = resetLookup;
 async function lookupOwner() {
   const request = new AbortController();
+  const address = ownerInput();
   lookup = request;
   issue("");
   $("next").disabled = true;
@@ -219,12 +223,12 @@ async function lookupOwner() {
   try {
     const { Owner } = await api(
       "resolve-owner",
-      { Owner: ownerInput() },
+      { Owner: address },
       request.signal,
     );
     if (request.signal.aborted) return;
     if (!/^npub1[a-z0-9]{58}$/.test(Owner)) throw Error("No public key found.");
-    resolvedOwner = Owner;
+    resolvedOwner = { address, npub: Owner };
     $("lookup").textContent = "Check this key. Only the npub will be saved.";
     add($("lookup"), "code", Owner);
     $("next").textContent = "Use this npub";
@@ -583,10 +587,13 @@ form.onsubmit = async (event) => {
       return issue(
         "Keep your secret key private. Use an npub or NIP-05 address.",
       );
-    if (needsLookup() && !resolvedOwner) return lookupOwner();
+    if (needsLookup() && resolvedOwner?.address !== ownerInput())
+      return lookupOwner();
     const owner = $("identity").hidden
       ? ""
-      : resolvedOwner || ownerInput().toLowerCase();
+      : needsLookup()
+        ? resolvedOwner.npub
+        : ownerInput().toLowerCase();
     if (!$("identity").hidden && !/^npub1[a-z0-9]{58}$/.test(owner))
       return issue("Enter your npub, a NIP-05 address or a domain.");
     draft.Policy = policy();
