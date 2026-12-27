@@ -25,6 +25,16 @@ try {
     isMobile: true,
   });
   p.setDefaultTimeout(4000);
+  const captures = [];
+  await p.route("**/api/archive", (route) => {
+    const { URL } = route.request().postDataJSON();
+    captures.push(URL);
+    if (URL === "https://127.0.0.1/")
+      return route.fulfill({ status: 400, body: "use a public website" });
+    return route.fulfill({
+      json: { ID: "fixture", State: "saved", URL, Path: "/fixture.html" },
+    });
+  });
   let writes = 0;
   let lastWrite;
   await p.route("**/api/settings", (route) => {
@@ -98,6 +108,14 @@ try {
   await click("#skip");
   await next();
   assert.equal(writes, 0);
+  assert(await p.isVisible("#example"));
+  assert.equal(
+    await p.inputValue("#example-url"),
+    "https://github.com/dergigi/naan",
+  );
+  await check("example");
+  await click("#back");
+  assert.deepEqual(captures, []);
   assert(await p.isHidden("#setup"));
   await click("#customize");
   await open("Node name");
@@ -232,6 +250,13 @@ try {
   assert(await p.isHidden("#confirm-label"));
   await next();
   assert.equal(writes, 3);
+  await p.fill("#example-url", "https://127.0.0.1/");
+  await next();
+  await p.getByText("use a public website").waitFor();
+  await p.fill("#example-url", "https://example.org/article");
+  await next();
+  await p.waitForSelector("#example-download");
+  await click("#back");
   await click("#customize");
   await open("Archive scope");
   assert(await p.isChecked("[value=self]"));
@@ -312,6 +337,16 @@ try {
   await p.check("#confirm");
   await next();
   await p.waitForSelector("#notice:not(:empty)");
+  assert.deepEqual(captures, [
+    "https://127.0.0.1/",
+    "https://example.org/article",
+  ]);
+  await next();
+  await p.waitForSelector("#example-download");
+  assert.equal(captures.length, 3);
+  assert.equal(captures[2], "https://github.com/dergigi/naan");
+  await check("example-saved");
+  await click("#back");
   assert.equal(proposed.Policy, "follows");
   assert.equal(proposed.Owner, account);
   assert.equal(proposed.Profile.Name, "Squishy Flatbread 888");

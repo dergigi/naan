@@ -212,6 +212,30 @@
             <p>Each server stores a copy of public captures.</p>
             <div id="Mirrors"></div>
           </section>
+          <section id="example" data-title="Create an archive" hidden>
+            <p id="example-intro">
+              Try the NAAN repository or paste another URL. This saves one HTML
+              file on your node without publishing it.
+            </p>
+            <input
+              id="example-url"
+              type="url"
+              aria-label="Website to archive locally"
+              value="https://github.com/dergigi/naan"
+              autocapitalize="off"
+              spellcheck="false"
+              required
+            />
+            <p id="example-status" role="status"></p>
+            <button
+              type="button"
+              class="secondary"
+              id="example-download"
+              hidden
+            >
+              Download HTML
+            </button>
+          </section>
           <p id="setup-error" role="alert"></p>
         </div>
         <div class="bottom">

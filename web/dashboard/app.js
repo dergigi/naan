@@ -72,6 +72,10 @@ function render(s) {
         " relays answered the last check. " +
         s.Message;
   $("pause").hidden = s.Settings.Policy === "local";
+  if (setup.open && page === "example" && exampleJob) {
+    const current = s.Jobs?.find((job) => job.ID === exampleJob.ID);
+    if (current && current.State !== exampleJob.State) showJob(current);
+  }
   if (previous === JSON.stringify(s.Jobs)) return;
   previous = JSON.stringify(s.Jobs);
   const jobs = $("jobs");
@@ -381,7 +385,7 @@ function overview() {
   $("confirm").checked = false;
   $("back").textContent = wizard ? "Back" : dirty ? "Discard" : "Done";
   $("next").hidden = !wizard && !dirty;
-  $("next").textContent = dirty ? "Save changes" : "Done";
+  $("next").textContent = dirty ? "Save changes" : "Continue";
   const list = $("review");
   list.replaceChildren();
   const rows = [
@@ -424,10 +428,15 @@ function show(key, edit = false) {
   const guided = wizard && !editingRow;
   $("progress").hidden = !guided;
   $("progress").textContent = guided
-    ? "Step " + { access: 1, label: 2, overview: 3 }[key] + " of 3"
+    ? "Step " + { access: 1, label: 2, overview: 3, example: 4 }[key] + " of 4"
     : "";
   $("skip").hidden = !(guided && key === "label");
+  $("close").setAttribute(
+    "aria-label",
+    key === "example" ? "Close" : "Close without saving",
+  );
   if (key === "overview") overview();
+  else if (key === "example") startExample();
   else {
     $("heading").textContent = $(key).dataset.title;
     $("back").textContent = !guided
@@ -452,6 +461,58 @@ function show(key, edit = false) {
   }
   $("heading").focus({ preventScroll: true });
   setup.scrollTop = 0;
+}
+
+let exampleJob;
+function startExample() {
+  exampleJob = null;
+  $("heading").textContent = $("example").dataset.title;
+  $("example-intro").hidden = false;
+  $("example-url").disabled = false;
+  $("example-url").value = $("example-url").defaultValue;
+  $("example-status").textContent = "";
+  $("example-download").hidden = true;
+  $("back").textContent = "Skip";
+  $("next").hidden = false;
+  $("next").textContent = "Archive locally";
+}
+function showJob(job) {
+  exampleJob = job;
+  $("example-intro").hidden = true;
+  $("example-url").disabled = true;
+  $("next").hidden = true;
+  $("back").textContent = "Done";
+  $("example-download").hidden = !job.Path;
+  $("example-status").textContent = job.Path
+    ? "Saved on this node. You can open the HTML file offline."
+    : job.State === "failed"
+      ? "Capture failed. " + job.Error
+      : job.State === "retry"
+        ? "The node will retry. " + job.Error
+        : "Queued for local capture. You can follow progress in Recent activity.";
+}
+$("example-download").onclick = () => download(exampleJob);
+async function createExample() {
+  const input = $("example-url");
+  if (exampleJob || !input.reportValidity()) return;
+  issue("");
+  setSaving(true);
+  input.disabled = true;
+  $("example-status").textContent = "Sending to your node…";
+  try {
+    showJob(await api("archive", { URL: input.value.trim() }));
+    await refresh();
+  } catch (err) {
+    input.disabled = false;
+    $("example-status").textContent = "";
+    issue(err.message);
+  } finally {
+    setSaving(false);
+  }
+}
+function setSaving(busy) {
+  saving = busy;
+  $("next").disabled = $("back").disabled = $("close").disabled = busy;
 }
 
 $("roll").onclick = () => {
@@ -501,7 +562,7 @@ $("skip").onclick = () => show("overview");
 $("back").onclick = () => {
   if (editingRow) return show("overview");
   if (!wizard) return setup.close();
-  if (page === "access") return finishSetup();
+  if (page === "access" || page === "example") return finishSetup();
   show(page === "label" ? "access" : "label");
 };
 setup.oncancel = (event) => {
@@ -511,6 +572,7 @@ setup.oncancel = (event) => {
 form.onsubmit = async (event) => {
   event.preventDefault();
   if (saving || lookup) return;
+  if (page === "example") return createExample();
   if (page === "label") {
     const name = $("name").value.trim();
     if (!name || /nsec1/i.test(name))
@@ -538,11 +600,10 @@ form.onsubmit = async (event) => {
   }
   if (page === "access" && wizard && !editingRow) return show("label");
   if (page !== "overview") return show("overview");
-  if (!changed()) return finishSetup();
+  if (!changed()) return wizard ? show("example") : finishSetup();
   if (needsConfirmation() && !$("confirm").checked)
     return issue("Confirm public archiving before saving.");
-  saving = true;
-  $("next").disabled = $("back").disabled = $("close").disabled = true;
+  setSaving(true);
   try {
     const current = (await api("status")).Settings;
     if (JSON.stringify(current) !== original)
@@ -550,7 +611,8 @@ form.onsubmit = async (event) => {
         "Settings changed elsewhere. Close and reopen to see the latest settings.",
       );
     await api("settings", draft);
-    setup.close();
+    if (wizard) show("example");
+    else setup.close();
     $("notice").textContent = "Settings saved.";
     setTimeout(() => {
       $("notice").textContent = "";
@@ -559,7 +621,6 @@ form.onsubmit = async (event) => {
   } catch (err) {
     issue(err.message);
   } finally {
-    saving = false;
-    $("next").disabled = $("back").disabled = $("close").disabled = false;
+    setSaving(false);
   }
 };

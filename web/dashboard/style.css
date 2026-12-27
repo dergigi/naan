@@ -378,6 +378,12 @@ dialog::backdrop {
   border-radius: 8px;
   color: var(--ink);
 }
+#example-download {
+  margin-top: 14px;
+}
+#example-status:not(:empty) {
+  margin: 14px 0 4px;
+}
 #owner-note {
   font-size: 13px;
   margin-top: 5px;
