@@ -3,6 +3,7 @@ package node
 import (
 	"os"
 	"reflect"
+	"regexp"
 	"testing"
 )
 
@@ -40,7 +41,7 @@ func TestSetup(t *testing.T) {
 	n.Close()
 	n = testNode(t, dir, Defaults())
 	saved, err := n.Status()
-	if err != nil || saved.Settings.Policy != "self" || !reflect.DeepEqual(saved.Settings.Profile, s.Profile) || saved.Identity != before.Identity || saved.Pending != 1 || !reflect.DeepEqual(n.network(saved.Settings), s.Profile.Network) {
+	if err != nil || saved.Name != "Kitchen" || saved.Settings.Policy != "self" || !reflect.DeepEqual(saved.Settings.Profile, s.Profile) || saved.Identity != before.Identity || saved.Pending != 1 || !reflect.DeepEqual(n.network(saved.Settings), s.Profile.Network) {
 		t.Fatal(saved, err)
 	}
 }
@@ -49,5 +50,24 @@ func TestRelayValidation(t *testing.T) {
 		if endpoints(list, "wss", "relays") == nil {
 			t.Fatal(list)
 		}
+	}
+}
+
+func TestGeneratedName(t *testing.T) {
+	dir := t.TempDir()
+	os.Chmod(dir, 0700)
+	n := testNode(t, dir, Defaults())
+	before, err := n.Status()
+	if err != nil || !regexp.MustCompile(`^[A-Z][a-z]+ (Naan|Flatbread) [1-9][0-9]{2}$`).MatchString(before.Name) {
+		t.Fatal(before.Name, err)
+	}
+	if err = n.Configure(Settings{Policy: "self", Owner: before.Identity}); err != nil {
+		t.Fatal(err)
+	}
+	n.Close()
+	n = testNode(t, dir, Defaults())
+	after, err := n.Status()
+	if err != nil || before.Name != after.Name || after.Identity != before.Identity || after.Settings.Profile != nil || after.Settings.Owner != before.Identity {
+		t.Fatal("restart or policy change modified the generated name or identity", err)
 	}
 }

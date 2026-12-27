@@ -76,7 +76,9 @@ func run(args []string) error {
 			fmt.Println("Private dashboard link. Keep it secret.\n" + base + "/#" + token)
 			return nil
 		}
-		if s.Settings.Profile != nil {
+		if s.Name != "" {
+			fmt.Println(s.Name)
+		} else if s.Settings.Profile != nil {
 			fmt.Println(s.Settings.Profile.Name)
 		}
 		fmt.Printf("NAAN · %s\n%s\n%d saved · %d pending · %d/%d relays answered\n", s.Settings.Policy, s.Identity, s.Saved, s.Pending, s.Reachable, s.Relays)

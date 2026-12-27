@@ -33,6 +33,8 @@ type Job struct {
 	Attempts                                    int
 }
 type Status struct {
+	Name                              string
+	NameOptions                       NameOptions
 	Defaults                          Network
 	Identity, Directory, Message      string
 	Settings                          Settings
@@ -40,16 +42,17 @@ type Status struct {
 	Jobs                              []Job
 }
 type Node struct {
-	db        *sql.DB
-	dir       string
-	key       nostr.SecretKey
-	Token     string
-	net       Network
-	load      download
-	mu        sync.Mutex
-	reachable int
-	message   string
-	wake      chan struct{}
+	defaultName string
+	db          *sql.DB
+	dir         string
+	key         nostr.SecretKey
+	Token       string
+	net         Network
+	load        download
+	mu          sync.Mutex
+	reachable   int
+	message     string
+	wake        chan struct{}
 }
 
 func Directory() string {
@@ -130,6 +133,7 @@ func Open(dir string, net Network) (*Node, error) {
 	db.SetMaxOpenConns(1)
 	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY,policy TEXT,owner TEXT);
  INSERT OR IGNORE INTO settings VALUES (1,'local','');
+ CREATE TABLE IF NOT EXISTS node_defaults(id INTEGER PRIMARY KEY,name TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS profile(id INTEGER PRIMARY KEY,data TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS jobs(
  id TEXT PRIMARY KEY,url TEXT NOT NULL,request TEXT NOT NULL,public INTEGER NOT NULL,
@@ -140,7 +144,12 @@ func Open(dir string, net Network) (*Node, error) {
 		db.Close()
 		return nil, err
 	}
-	return &Node{dir: dir, db: db, key: key, Token: token, net: net, load: fetch, wake: make(chan struct{}, 1)}, nil
+	name, err := defaultName(db)
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	return &Node{defaultName: name, dir: dir, db: db, key: key, Token: token, net: net, load: fetch, wake: make(chan struct{}, 1)}, nil
 }
 func (n *Node) Close() error { return n.db.Close() }
 func (n *Node) notify() {
@@ -214,6 +223,11 @@ func (n *Node) Status() (s Status, err error) {
 	s.Identity = nip19.EncodeNpub(n.key.Public())
 	s.Defaults = n.net
 	s.Settings, err = n.settings()
+	s.Name = n.defaultName
+	s.NameOptions = names
+	if s.Settings.Profile != nil {
+		s.Name = s.Settings.Profile.Name
+	}
 	s.Relays = len(n.network(s.Settings).Relays)
 	if err != nil {
 		return
