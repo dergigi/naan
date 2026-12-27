@@ -41,8 +41,7 @@ let previous = "",
   statusData;
 function render(s) {
   statusData = s;
-  const profile = s.Settings.Profile;
-  $("node-name").textContent = profile?.Name || "NAAN";
+  $("node-name").textContent = s.Name;
   $("settings-label").textContent = firstVisit(s) ? "Set up node" : "Settings";
   $("customize").hidden = false;
   $("panel").hidden = false;
@@ -352,6 +351,7 @@ function show(key) {
     $("next").hidden = false;
     if (key === "label") {
       $("name").value = draft.Profile.Name;
+      $("roll").setAttribute("aria-label", "Roll another name");
       $("label").querySelector("details").open = false;
     } else if (key === "access") {
       $("owner").value = draft.Owner;
@@ -366,6 +366,22 @@ function show(key) {
   setup.scrollTop = 0;
 }
 
+$("roll").onclick = () => {
+  const { Adjectives, Breads } = statusData.NameOptions;
+  const pick = (items) => items[Math.floor(Math.random() * items.length)];
+  const current = $("name").value;
+  const adjective = pick(
+    Adjectives.filter((word) => !current.startsWith(word + " ")),
+  );
+  const number = 100 + Math.floor(Math.random() * 900);
+  $("name").value = [adjective, pick(Breads), number].join(" ");
+  $("roll").setAttribute(
+    "aria-label",
+    "Roll another name. Current name is " + $("name").value,
+  );
+  issue("");
+};
+
 $("customize").onclick = () => {
   const { Settings, Identity, Directory, Defaults } = statusData;
   $("notice").textContent = "";
@@ -373,7 +389,7 @@ $("customize").onclick = () => {
   original = JSON.stringify(Settings);
   initial = {
     ...Settings,
-    Profile: Settings.Profile || { Name: "NAAN", ...Defaults },
+    Profile: Settings.Profile || { Name: statusData.Name, ...Defaults },
   };
   draft = { ...initial, Profile: { ...initial.Profile } };
   $("npub").textContent = Identity;

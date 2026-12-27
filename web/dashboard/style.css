@@ -93,7 +93,6 @@ header {
 .brand {
   min-width: 0;
 }
-.brand b,
 .brand small,
 article b,
 article small {
@@ -103,6 +102,9 @@ article small {
   text-overflow: ellipsis;
 }
 .brand b {
+  display: block;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   font-weight: 820;
   font-size: 23px;
   letter-spacing: -0.04em;
@@ -237,6 +239,9 @@ article small {
     gap: 9px;
     padding: 15px 0;
   }
+  .brand b {
+    font-size: 19px;
+  }
   h1 {
     font-size: 29px;
   }
@@ -249,6 +254,17 @@ article small {
   #save button {
     padding-inline: 18px;
   }
+}
+@media (max-width: 390px) {
+  #customize svg {
+    display: none;
+  }
+}
+#roll {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  padding: 10px;
 }
 fieldset {
   border: 0;

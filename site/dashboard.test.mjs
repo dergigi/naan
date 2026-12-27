@@ -54,13 +54,24 @@ try {
   assert.match(await p.innerText("#jobs"), /first capture/);
   const open = (name) =>
     p.locator("#review button").filter({ hasText: name }).click();
+  const pattern = /^[A-Z][a-z]+ (Naan|Flatbread) [1-9][0-9]{2}$/;
+  const generated = await p.innerText("#node-name");
+  assert.match(generated, pattern);
   await check("start");
   await click("#customize");
   await check("setup");
   await open("Node name");
-  await p.fill("#name", "Temporary name");
+  assert.equal(await p.inputValue("#name"), generated);
+  await click("#roll");
+  const rolled = await p.inputValue("#name");
+  assert.match(rolled, pattern);
+  assert.notEqual(rolled, generated);
+  await check("roll");
   await click("#back");
-  assert.doesNotMatch(await p.innerText("#review"), /Temporary/);
+  assert.equal(
+    await p.innerText("#review button:first-child small"),
+    generated,
+  );
   await open("Nostr requests");
   await p.check("[value=everyone]");
   await click("#back");
@@ -74,6 +85,7 @@ try {
   await p.waitForSelector("#customize");
   assert.equal(await p.innerText("#settings-label"), "Settings");
   assert.equal(writes, 0);
+  assert.equal(await p.innerText("#node-name"), generated);
   await click("#customize");
   await open("Node name");
   await check("name");
@@ -138,10 +150,24 @@ try {
   await check("edit");
   assert.match(await p.innerText("#review"), /Local only/);
   await click("#close");
+  assert.equal(await p.innerText("#node-name"), "My bookshelf");
+  await click("#customize");
+  await open("Node name");
+  await click("#roll");
+  const replacement = await p.inputValue("#name");
+  assert.match(replacement, pattern);
+  await next();
+  await next();
+  await p.waitForSelector("#notice:not(:empty)");
+  await p.reload();
+  await p.waitForSelector("#customize");
+  assert.equal(await p.innerText("#node-name"), replacement);
+  assert.deepEqual(lastWrite.Profile.Mirrors, ["https://blossom.example.org"]);
   // Exercise an already active node with a read-only status fixture.
   await p.route("**/api/status", async (route) => {
     const s = await (await route.fetch()).json();
     s.Settings = { Policy: "self", Owner: s.Identity, Profile: null };
+    s.Name = "Squishy Flatbread 888";
     s.Reachable = 3;
     s.Saved = 4;
     s.Jobs = [
@@ -161,6 +187,9 @@ try {
   await p.reload();
   await p.waitForSelector("article");
   await check("pixel");
+  await p.setViewportSize({ width: 320, height: 640 });
+  await check("narrow");
+  await p.setViewportSize({ width: 448, height: 880 });
   assert.equal(await p.locator("article:visible").count(), 3);
   await click("#more");
   assert.equal(await p.locator("article:visible").count(), 4);
@@ -172,7 +201,7 @@ try {
   await click("#back");
   assert.match(await p.innerText("#review"), /Only me/);
   await open("Node name");
-  await p.fill("#name", "My laptop");
+  await click("#roll");
   await next();
   assert(await p.isHidden("#confirm-label"));
   await open("Blossom servers");
@@ -181,7 +210,7 @@ try {
   assert(await p.isVisible("#confirm-label"));
   await next();
   assert.match(await p.innerText("#setup-error"), /Confirm/);
-  assert.equal(writes, 2);
+  assert.equal(writes, 3);
   console.log(
     "Skip, cancel, edit, save, reload, public confirmation and activity passed.",
   );
