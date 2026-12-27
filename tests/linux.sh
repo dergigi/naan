@@ -29,3 +29,11 @@ test "$(naan archive https://example.com/)" = "$file"
 test "$(naan status | sed -n '1p')" = "$name"
 naan status | grep '1 saved'
 echo "Offline HTML archive verified after restart."
+
+# Exercise the wizard example in the temporary, local-only node.
+repo=https://github.com/dergigi/naan
+example=$(naan archive "$repo")
+grep -q 'Content-Security-Policy' "$example"
+grep -q 'Nostr Autonomous Archiving Node' "$example"
+test "$(naan archive "$repo")" = "$example"
+echo "The GitHub example contains the README and reuses the saved HTML."
