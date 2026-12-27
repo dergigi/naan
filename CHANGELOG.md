@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-27
+
+### Added
+
+- Optional dashboard setup for the node’s local name, request policy, Nostr relays and Blossom servers. Review public sharing before enabling it and edit individual settings later.
+- A [design philosophy](PHILOSOPHY.md) covering independent operators and what readers need to recover a page.
+
+### Fixed
+
+- A new dashboard with no captures could briefly report a disconnected node.
+
 ## [0.20.0] - 2026-12-27
 
 ### Added
