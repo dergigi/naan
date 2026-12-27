@@ -53,6 +53,26 @@ done
 mkdir -p "$STATE_DIR"
 PROCESSED_FILE="$STATE_DIR/processed.txt"
 touch "$PROCESSED_FILE"
+if [[ $DRY_RUN == false ]]; then
+  exec 9>"$STATE_DIR/monitor.lock"
+  flock -n 9 || { echo "Monitor lock unavailable" >&2; exit 1; }
+fi
+
+ARCHIVE_COUNT=0
+FAILED=0
+ATTEMPTS=0
+finish() {
+  local status=idle code=0
+  if (( FAILED )); then
+    status=failed; code=1
+    if (( ARCHIVE_COUNT )); then status=partial; code=2; fi
+  elif (( ARCHIVE_COUNT )); then
+    status=success
+    if [[ $DRY_RUN == true ]]; then status=dry-run; fi
+  fi
+  echo "NAAN status=$status archived=$ARCHIVE_COUNT failed=$FAILED relay_errors=$QUERY_FAIL_COUNT"
+  exit "$code"
+}
 
 # Return success when a reaction event ID has already been handled.
 is_processed() {
@@ -129,6 +149,8 @@ if [ "$ALL_AUTHORS" = false ]; then
   done
 fi
 
+# Include all relays used by the public request form.
+add_relay wss://nostr.wine
 for relay in "${SEED_RELAYS[@]}"; do
   add_relay "$relay"
 done
@@ -195,16 +217,14 @@ fi
 
 if [ -z "$(echo "$REACTIONS" | tr -d '[:space:]')" ]; then
   echo "[Monitor] No archive reactions found"
-  exit 0
+  finish
 fi
 
 UNIQUE_REACTIONS=$(echo "$REACTIONS" | grep -v '^$' | jq -s 'unique_by(.id) | sort_by(.created_at) | reverse | .[]' -c 2>/dev/null || true)
 if [ -z "$UNIQUE_REACTIONS" ]; then
   echo "[Monitor] No valid archive reactions"
-  exit 0
+  finish
 fi
-
-ARCHIVE_COUNT=0
 
 while IFS= read -r event_json <&3; do
   [ -z "$event_json" ] && continue
@@ -214,10 +234,11 @@ while IFS= read -r event_json <&3; do
   CONTENT=$(echo "$event_json" | jq -r '.content // ""' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
   CREATED_AT=$(echo "$event_json" | jq -r '.created_at // 0')
 
-  [ -n "$EVENT_ID" ] || continue
+  [[ "$EVENT_ID" =~ ^[0-9a-f]{64}$ && "$CREATED_AT" =~ ^[0-9]{1,10}$ ]] || continue
+  (( CREATED_AT <= NOW + 60 )) || continue
+  nak verify <<< "$event_json" >/dev/null 2>&1 || continue
 
   if is_processed "$EVENT_ID"; then
-    echo "[Skip] Already processed: $EVENT_ID"
     continue
   fi
 
@@ -243,36 +264,47 @@ while IFS= read -r event_json <&3; do
     continue
   fi
 
+  JOB="$STATE_DIR/jobs/$EVENT_ID"
+  tries=0
+  if [[ -f "$JOB/tries" ]]; then tries=$(cat "$JOB/tries"); fi
+  if (( tries >= 3 )); then continue; fi
+  if (( ATTEMPTS >= MAX_ARCHIVES_PER_RUN )); then break; fi
   SENDER_NAME=$(resolve_name "$SENDER")
   echo ""
   echo "[Reaction] From: $SENDER_NAME ($SENDER)"
   echo "[Reaction] Event: $EVENT_ID"
   echo "[Archive] Target: $TARGET_URL"
 
-  if [ "$ARCHIVE_COUNT" -ge "$MAX_ARCHIVES_PER_RUN" ]; then
-    echo "[Rate limit] Max archives per run reached ($MAX_ARCHIVES_PER_RUN)"
-    break
+  # Fail closed when duplicate detection is unavailable.
+  if ! existing=$(bash "$SCRIPT_DIR/lookup-archive.sh" "$TARGET_URL" </dev/null); then
+    echo "[Error] Cannot check receipts for $EVENT_ID" >&2
+    FAILED=$((FAILED+1))
+    ATTEMPTS=$((ATTEMPTS+1))
+    continue
   fi
-
-  EXISTING=$(bash "$SCRIPT_DIR/lookup-archive.sh" "$TARGET_URL" < /dev/null 2>/dev/null | grep -c '"id"' || true)
-  if [ "$EXISTING" -gt 0 ]; then
-    echo "[Skip] URL already archived ($EXISTING existing archives)"
+  if grep -q '^{"id":' <<< "$existing"; then
+    echo "[Skip] URL already archived"
     mark_processed "$EVENT_ID"
     continue
   fi
 
+  ATTEMPTS=$((ATTEMPTS+1))
   if [ "$DRY_RUN" = true ]; then
     echo "[DRY RUN] Would archive: $TARGET_URL"
     ARCHIVE_COUNT=$((ARCHIVE_COUNT + 1))
     continue
   fi
 
-  echo "[Archive] Running archive pipeline..."
-  ARCHIVE_OUTPUT=$(bash "$SCRIPT_DIR/archive-url.sh" "$TARGET_URL" --requester "$SENDER" < /dev/null 2>&1) || {
-    echo "[Error] Archive failed for $TARGET_URL"
-    echo "$ARCHIVE_OUTPUT" | tail -5
+  mkdir -p -m 700 "$JOB"
+  tries=$((tries+1))
+  echo "$tries" > "$JOB/tries.tmp"
+  mv "$JOB/tries.tmp" "$JOB/tries"
+  if ! ARCHIVE_OUTPUT=$(NAAN_JOB="$JOB" NAAN_REQUEST_ID="$EVENT_ID" bash "$SCRIPT_DIR/archive-url.sh" "$TARGET_URL" --requester "$SENDER" </dev/null 2>&1); then
+    FAILED=$((FAILED+1))
+    echo "[Error] Archive failed request=$EVENT_ID attempt=$tries/3" >&2
+    tail -5 <<< "$ARCHIVE_OUTPUT" >&2
     continue
-  }
+  fi
 
   echo "$ARCHIVE_OUTPUT" | tail -10
   mark_processed "$EVENT_ID"
@@ -280,5 +312,4 @@ while IFS= read -r event_json <&3; do
 done 3<<< "$UNIQUE_REACTIONS"
 
 echo ""
-echo "=== Monitor Complete ==="
-echo "Archives processed: $ARCHIVE_COUNT"
+finish

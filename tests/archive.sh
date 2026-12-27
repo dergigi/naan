@@ -13,6 +13,11 @@ cat > "$BOX/nak" <<'SH'
 #!/usr/bin/env bash
 if [[ $1 == verify ]]; then exec "$REAL_NAK" "$@"; fi
 if [[ $1 == req ]]; then
+  case "$3" in
+    17) cat "$BOX/requests"; exit ;;
+    0) echo '{"content":"{}"}'; exit ;;
+    4554) [[ -z "${OUTAGE:-}" ]] || exit 1; cat "$BOX/events"; exit ;;
+  esac
   [[ $2 == -i && -f "$BOX/events" && -z "${HIDE:-}" ]] || exit 1
   jq -sc --arg id "$3" 'map(select(.id==$id))|first // empty' "$BOX/events"
   exit
@@ -44,6 +49,7 @@ SH
 cat > "$BOX/single-file" <<'SH'
 #!/usr/bin/env bash
 [[ $1 == --browser-script && $2 == "$BOX/reject-consent.js" && -s $2 ]] || exit 1
+if [[ "${@: -2:1}" == https://blocked.invalid/* ]]; then exit 1; fi
 echo "<title>${TITLE:-Fixture}</title>" > "${!#}"
 SH
 printf "%s\n" "#!/usr/bin/env bash" 'touch "$3.ots"' > "$BOX/ots"
@@ -71,3 +77,42 @@ bash "$BOX/archive-url.sh" https://retry.invalid > "$BOX/log"
 test "$puts" = "$(wc -l < "$BOX/puts")"
 grep -F "Verified receipt $before" "$BOX/log"
 jq -e --arg id "$NAAN_REQUEST_ID" 'any(.tags[]; .==["e",$id])' "$NAAN_JOB/signed"
+
+# Drive the scheduled Bash worker with events produced by the browser protocol.
+unset NAAN_JOB NAAN_REQUEST_ID
+cp scripts/{monitor-archive-reactions,lookup-archive}.sh "$BOX"
+echo 'discover_outbox_relays() { :; }' > "$BOX/relay-discovery.sh"
+if ! command -v flock >/dev/null; then
+  printf '#!/bin/sh\nexit 0\n' > "$BOX/flock"
+  chmod +x "$BOX/flock"
+fi
+export STATE_DIR="$BOX/state"
+request() {
+  node --input-type=module - "$1" <<'JS'
+import {requestEvent} from './site/src/request-protocol.js'
+import {finalizeEvent,generateSecretKey} from './site/node_modules/nostr-tools/lib/esm/pure.js'
+console.log(JSON.stringify(finalizeEvent(requestEvent(process.argv[2]), generateSecretKey())))
+JS
+}
+run() {
+  local code=0
+  bash "$BOX/monitor-archive-reactions.sh" --all-authors --max-archives 10 > "$BOX/results" 2>&1 || code=$?
+  tail -1 "$BOX/results"
+  [[ $code == "$1" ]] && grep -q "status=$2 " "$BOX/results" || { cat "$BOX/results"; exit 1; }
+}
+: > "$BOX/requests"
+run 0 idle
+request https://one.invalid/story > "$BOX/requests"
+OUTAGE=yes run 1 failed
+run 0 success
+jq -es --slurpfile req "$BOX/requests" 'any(.[]; .kind==4554 and
+  any(.tags[]; .==["e",$req[0].id]) and any(.tags[]; .[0]=="p" and .[1]==$req[0].pubkey))' "$BOX/events"
+request https://one.invalid/story >> "$BOX/requests"
+run 0 idle
+request https://two.invalid/story >> "$BOX/requests"
+request https://blocked.invalid/story >> "$BOX/requests"
+run 2 partial
+run 1 failed
+run 1 failed
+run 0 idle
+test "$(cat "$STATE_DIR/jobs/$(tail -1 "$BOX/requests" | jq -r .id)/tries")" = 3
