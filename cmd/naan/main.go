@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,10 +20,12 @@ const base = "http://" + node.Address
 const help = `naan status                 Show this node and recent jobs
 naan archive URL            Save one local HTML file, without publishing
 naan dashboard              Print a private dashboard link
-naan start self npub…       Publish for your own 📚 requests
-naan start follows npub…    Include people you follow
+naan start self OWNER       Publish for your own 📚 requests
+naan start follows OWNER    Include people you follow
 naan start everyone         Accept requests from anyone
-naan pause                  Stop polling for public requests`
+naan pause                  Stop polling for public requests
+
+OWNER can be an npub, a NIP-05 address or a bare domain.`
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -114,8 +117,13 @@ func run(args []string) error {
 				return errors.New(help)
 			}
 			s.Policy = args[1]
-			if len(args) == 3 {
-				s.Owner = args[2]
+			if len(args) == 3 && (s.Policy == "self" || s.Policy == "follows") {
+				owner, err := node.ResolveOwner(context.Background(), args[2])
+				if err != nil {
+					return err
+				}
+				s.Owner = owner
+				fmt.Println("Request account:", owner)
 			}
 		}
 		if err := call("settings", s, &s); err != nil {

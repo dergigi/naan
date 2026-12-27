@@ -27,6 +27,21 @@ func TestLocalAPI(t *testing.T) {
 	if call("GET", "/api/status", "", "", Address).Code != 401 || call("GET", "/api/status", "", n.Token, "other.example").Code != 403 {
 		t.Fatal("unprotected API")
 	}
+	status, err := n.Status()
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := `{"Owner":"` + status.Identity + `"}`
+	if call("POST", "/api/resolve-owner", body, "", Address).Code != 401 {
+		t.Fatal("unprotected owner lookup")
+	}
+	resolved := call("POST", "/api/resolve-owner", body, n.Token, Address)
+	if resolved.Code != 200 || !strings.Contains(resolved.Body.String(), status.Identity) {
+		t.Fatal(resolved.Body.String())
+	}
+	if s, err := n.Status(); err != nil || s.Settings != status.Settings {
+		t.Fatal("owner lookup changed policy")
+	}
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan struct{})
 	go func() { n.Run(ctx); close(done) }()

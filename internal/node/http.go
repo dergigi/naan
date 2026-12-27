@@ -21,6 +21,19 @@ func (n *Node) Handler(ui http.Handler) http.Handler {
 		}
 		json.NewEncoder(w).Encode(s)
 	})
+	mux.HandleFunc("POST /api/resolve-owner", func(w http.ResponseWriter, r *http.Request) {
+		var req struct{ Owner string }
+		if json.NewDecoder(r.Body).Decode(&req) != nil {
+			http.Error(w, invalidOwner.Error(), http.StatusBadRequest)
+			return
+		}
+		npub, err := ResolveOwner(r.Context(), req.Owner)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		json.NewEncoder(w).Encode(map[string]string{"Owner": npub})
+	})
 	mux.HandleFunc("POST /api/settings", func(w http.ResponseWriter, r *http.Request) {
 		var s Settings
 		if json.NewDecoder(r.Body).Decode(&s) != nil {
