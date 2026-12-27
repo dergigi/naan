@@ -212,11 +212,10 @@ article small {
   margin: 6px 0;
 }
 #node {
-  margin-top: 24px;
+  border-top: 1px solid var(--line);
   font-size: 14px;
   overflow-wrap: anywhere;
 }
-#node summary,
 #sheet summary {
   padding: 12px 0;
   color: var(--blue);
@@ -227,6 +226,7 @@ article small {
 #pause {
   margin-top: 10px;
 }
+#wizard-notice,
 #notice {
   color: #246448;
 }
@@ -318,6 +318,7 @@ dialog::backdrop {
 #sheet {
   padding: 0 24px 12px;
 }
+#sheet #example-intro,
 #sheet p:first-child {
   margin: 0 0 16px;
   font-size: 15px;
@@ -491,5 +492,117 @@ fieldset label:has(:checked) {
   }
   .bottom button {
     padding: 11px 12px;
+  }
+}
+
+.setup-brand {
+  display: none;
+}
+body:has(#wizard-page:not([hidden])) {
+  padding-bottom: 0;
+}
+body:has(#wizard-page:not([hidden])) > :is(header, #dashboard) {
+  display: none;
+}
+#wizard-page {
+  max-width: 580px;
+  margin: auto;
+}
+#wizard-page form {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+#wizard-page .step-top {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 0 12px;
+  padding: max(14px, env(safe-area-inset-top)) 0 0;
+}
+#wizard-page .setup-brand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 740;
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+#wizard-page #progress {
+  margin: 0;
+  color: var(--muted);
+}
+#wizard-page #close {
+  grid-column: 3;
+  grid-row: 1;
+  margin-right: -10px;
+  color: var(--muted);
+}
+#wizard-page .step-top::after {
+  content: "";
+  grid-column: 1/-1;
+  grid-row: 2;
+  height: 4px;
+  margin-top: 14px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--gold) var(--progress, 25%),
+    var(--line) 0
+  );
+}
+#wizard-page[data-step="2"] {
+  --progress: 50%;
+}
+#wizard-page[data-step="3"] {
+  --progress: 75%;
+}
+#wizard-page[data-step="4"] {
+  --progress: 100%;
+}
+#wizard-page #heading {
+  grid-column: 1/-1;
+  grid-row: 3;
+  font-size: clamp(28px, 6.8vw, 36px);
+  text-wrap: balance;
+  margin: clamp(20px, 5vh, 52px) 0 24px;
+}
+#wizard-page #sheet {
+  padding: 0 0 24px;
+  flex: 1;
+}
+#wizard-page :is(fieldset label, .choices label, #review button) {
+  padding-block: 16px;
+  font-size: 16px;
+}
+#wizard-page #policy-note {
+  font-size: 15px;
+}
+#wizard-page .bottom {
+  padding: 14px 0 max(14px, env(safe-area-inset-bottom));
+}
+#wizard-page #next {
+  min-width: 120px;
+}
+#wizard-page :is(input, details) {
+  scroll-margin-bottom: 96px;
+}
+@media (max-height: 680px) {
+  #wizard-page #heading {
+    margin: 16px 0;
+    font-size: 26px;
+  }
+  #wizard-page :is(fieldset label, .choices label, #review button) {
+    padding-block: 12px;
+  }
+  #wizard-page .step-top {
+    padding-top: 6px;
+  }
+  #wizard-page .step-top::after {
+    margin-top: 8px;
+  }
+  #wizard-page .bottom {
+    padding: 8px 0 max(8px, env(safe-area-inset-bottom));
   }
 }

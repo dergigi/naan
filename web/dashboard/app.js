@@ -72,7 +72,7 @@ function render(s) {
         " relays answered the last check. " +
         s.Message;
   $("pause").hidden = s.Settings.Policy === "local";
-  if (setup.open && page === "example" && exampleJob) {
+  if (!wizardPage.hidden && page === "example" && exampleJob) {
     const current = s.Jobs?.find((job) => job.ID === exampleJob.ID);
     if (current && current.State !== exampleJob.State) showJob(current);
   }
@@ -164,8 +164,21 @@ if (token) {
     "Run naan dashboard in your terminal and open the private link.";
 }
 
-$("pause").onclick = () => action("settings", { Policy: "local" });
+$("pause").onclick = async () => {
+  if (saving) return;
+  setSaving(true);
+  try {
+    await api("settings", { Policy: "local" });
+    setup.close();
+    await refresh();
+  } catch (err) {
+    issue(err.message);
+  } finally {
+    setSaving(false);
+  }
+};
 const setup = $("setup"),
+  wizardPage = $("wizard-page"),
   form = $("configure");
 function firstVisit(s) {
   return !s.Settings.Profile && !localStorage.getItem("setupSkipped");
@@ -211,7 +224,9 @@ function resetLookup() {
   issue("");
 }
 $("owner").oninput = resetLookup;
-setup.onclose = resetLookup;
+setup.onclose = () => {
+  if (!wizard) resetLookup();
+};
 async function lookupOwner() {
   const request = new AbortController();
   const address = ownerInput();
@@ -383,7 +398,7 @@ function overview() {
     : wizard
       ? "Your current settings will stay in place."
       : "";
-  $("run-setup").hidden = wizard || dirty;
+  $("settings-tools").hidden = wizard || dirty;
   $("confirm-label").hidden = !needsConfirmation();
   $("confirm").checked = false;
   $("back").textContent = wizard ? "Back" : dirty ? "Discard" : "Done";
@@ -429,10 +444,10 @@ function show(key, edit = false) {
   for (const section of form.querySelectorAll("section"))
     section.hidden = section.id !== key;
   const guided = wizard && !editingRow;
-  $("progress").hidden = !guided;
-  $("progress").textContent = guided
-    ? "Step " + { access: 1, label: 2, overview: 3, example: 4 }[key] + " of 4"
-    : "";
+  $("progress").hidden = !wizard;
+  const step = edit ? 3 : { access: 1, label: 2, overview: 3, example: 4 }[key];
+  $("progress").textContent = wizard ? "Step " + step + " of 4" : "";
+  if (wizard) wizardPage.dataset.step = step;
   $("skip").hidden = !(guided && key === "label");
   $("close").setAttribute(
     "aria-label",
@@ -463,12 +478,16 @@ function show(key, edit = false) {
     }
   }
   $("heading").focus({ preventScroll: true });
-  setup.scrollTop = 0;
+  if (wizard) {
+    document.title = $("heading").textContent + " · NAAN";
+    window.scrollTo(0, 0);
+  } else setup.scrollTop = 0;
 }
 
 let exampleJob;
 function startExample() {
   exampleJob = null;
+  $("wizard-notice").hidden = !changed();
   $("heading").textContent = $("example").dataset.title;
   $("example-intro").hidden = false;
   $("example-url").disabled = false;
@@ -546,21 +565,56 @@ $("customize").onclick = () => {
   draft = { ...initial, Profile: { ...initial.Profile } };
   $("npub").textContent = Identity;
   $("backup").textContent = Directory;
+  $("node").open = false;
+  if (wizard) return startWizard();
   setup.showModal();
-  show(wizard ? "access" : "overview");
+  show("overview");
 };
+
+// The same controls live in a normal page for setup and a dialog for quick edits.
+function startWizard() {
+  if (saving) return;
+  wizard = true;
+  if (setup.open) setup.close();
+  wizardPage.append(form);
+  wizardPage.hidden = false;
+  history.pushState({ wizard: true }, "");
+  show("access");
+}
+function leaveWizard() {
+  resetLookup();
+  wizardPage.hidden = true;
+  setup.append(form);
+  wizard = false;
+  document.title = "NAAN · Local node";
+  $("customize").focus({ preventScroll: true });
+}
+function exitSetup() {
+  if (!wizard) return setup.close();
+  leaveWizard();
+  if (history.state?.wizard) history.back();
+}
+window.addEventListener("popstate", () => {
+  if (!wizardPage.hidden) {
+    if (saving) history.pushState({ wizard: true }, "");
+    else leaveWizard();
+  }
+});
+wizardPage.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || saving) return;
+  event.preventDefault();
+  if (editingRow) show("overview");
+  else exitSetup();
+});
 function finishSetup() {
   if (firstVisit(statusData)) {
     localStorage.setItem("setupSkipped", "1");
     $("settings-label").textContent = "Settings";
   }
-  setup.close();
+  exitSetup();
 }
-$("run-setup").onclick = () => {
-  wizard = true;
-  show("access");
-};
-$("close").onclick = () => setup.close();
+$("run-setup").onclick = startWizard;
+$("close").onclick = exitSetup;
 $("skip").onclick = () => show("overview");
 $("back").onclick = () => {
   if (editingRow) return show("overview");
@@ -618,11 +672,13 @@ form.onsubmit = async (event) => {
       );
     await api("settings", draft);
     if (wizard) show("example");
-    else setup.close();
-    $("notice").textContent = "Settings saved.";
-    setTimeout(() => {
-      $("notice").textContent = "";
-    }, 4000);
+    else {
+      setup.close();
+      $("notice").textContent = "Settings saved.";
+      setTimeout(() => {
+        $("notice").textContent = "";
+      }, 4000);
+    }
     await refresh();
   } catch (err) {
     issue(err.message);

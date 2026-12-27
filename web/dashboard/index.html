@@ -31,7 +31,7 @@
         ><span id="settings-label">Set up node</span>
       </button>
     </header>
-    <main>
+    <main id="dashboard">
       <p role="alert" id="error"></p>
       <p role="status" id="notice"></p>
       <div id="panel" hidden>
@@ -58,15 +58,6 @@
             Show more
           </button>
         </section>
-        <details id="node">
-          <summary>Node details</summary>
-          <p id="current"></p>
-          <button type="button" id="pause" hidden>
-            Pause public archiving
-          </button>
-          <p>Archive folder<code id="location"></code></p>
-          <p>Node public key<code id="key"></code></p>
-        </details>
       </div>
     </main>
     <template id="download"
@@ -85,13 +76,15 @@
           <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
         </svg></button
     ></template>
+    <main id="wizard-page" aria-labelledby="heading" hidden></main>
     <dialog id="setup" aria-labelledby="heading">
       <form id="configure" novalidate>
         <div class="step-top">
-          <div>
-            <small id="progress" hidden></small>
-            <h2 id="heading" tabindex="-1" aria-describedby="progress"></h2>
+          <div class="setup-brand">
+            <img src="/naan.svg" width="36" height="36" alt="NAAN" /> Node setup
           </div>
+          <small id="progress" hidden></small>
+          <h2 id="heading" tabindex="-1" aria-describedby="progress"></h2>
           <button
             type="button"
             class="plain"
@@ -105,9 +98,20 @@
           <section id="overview">
             <p id="effect"></p>
             <div id="review"></div>
-            <button type="button" class="plain" id="run-setup">
-              Run setup again
-            </button>
+            <div id="settings-tools">
+              <button type="button" class="plain" id="run-setup">
+                Run setup again
+              </button>
+              <details id="node">
+                <summary>Node details</summary>
+                <p id="current"></p>
+                <button type="button" id="pause" hidden>
+                  Pause public archiving
+                </button>
+                <p>Archive folder<code id="location"></code></p>
+                <p>Node public key<code id="key"></code></p>
+              </details>
+            </div>
             <label id="confirm-label" class="warning" hidden>
               <input type="checkbox" id="confirm" />I understand that accepted
               requests from the last 24 hours and future requests publish the
@@ -228,6 +232,7 @@
             <div id="Mirrors"></div>
           </section>
           <section id="example" data-title="Create an archive" hidden>
+            <p role="status" id="wizard-notice" hidden>Settings saved.</p>
             <p id="example-intro">
               Try the NAAN repository or paste another URL. This saves one HTML
               file on your node without publishing it.

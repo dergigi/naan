@@ -59,6 +59,19 @@ try {
             document.querySelector("dialog").clientWidth,
       ),
     );
+    if (await p.isVisible("#wizard-page")) {
+      assert(await p.isHidden("dialog"));
+      assert(await p.isHidden("#dashboard"));
+      assert(
+        await p.evaluate(
+          () =>
+            document.querySelector("#wizard-page").offsetHeight >=
+              innerHeight - 1 &&
+            document.querySelector(".bottom").getBoundingClientRect().bottom <=
+              innerHeight + 1,
+        ),
+      );
+    }
     if (process.env.NAAN_SCREENSHOTS)
       await p.screenshot({
         path: join(process.env.NAAN_SCREENSHOTS, name + ".png"),
@@ -75,6 +88,18 @@ try {
   const generated = await p.innerText("#node-name");
   assert.match(generated, pattern);
   await check("start");
+  assert.equal(await p.locator("#dashboard #node").count(), 0);
+  await click("#customize");
+  assert(await p.isVisible("#wizard-page #access"));
+  assert(await p.isHidden("#dashboard"));
+  assert(await p.isHidden("dialog"));
+  await p.goBack();
+  await p.waitForSelector("#dashboard");
+  assert(await p.isHidden("#wizard-page"));
+  await click("#customize");
+  await p.keyboard.press("Escape");
+  await p.waitForSelector("#dashboard");
+  assert.equal(writes, 0);
   await click("#customize");
   assert(await p.isVisible("#access"));
   assert(await p.isChecked("[value=local]"));
@@ -234,7 +259,17 @@ try {
   assert.equal(await p.locator("article:visible").count(), 4);
   await click("#customize");
   await check("self");
+  await click("#node summary");
+  assert(await p.isVisible("#key"));
+  assert(await p.isVisible("#location"));
+  assert(await p.isVisible("#pause"));
+  await click("#node summary");
   await click("#run-setup");
+  await p.setViewportSize({ width: 980, height: 850 });
+  await check("wizard-desktop");
+  await p.setViewportSize({ width: 320, height: 620 });
+  await check("wizard-small");
+  await p.setViewportSize({ width: 448, height: 880 });
   const owner = await p.inputValue("#owner");
   assert.equal(owner, account);
   assert.notEqual(owner, await p.textContent("#key"));
@@ -351,7 +386,7 @@ try {
   assert(!proposed);
   await p.check("#confirm");
   await next();
-  await p.waitForSelector("#notice:not(:empty)");
+  await p.waitForSelector("#wizard-notice");
   assert.deepEqual(captures, [
     "https://127.0.0.1/",
     "https://example.org/article",
