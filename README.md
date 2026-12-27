@@ -1,10 +1,50 @@
 # 🫓 NAAN — Nostr Autonomous Archiving Node
 
-A decentralized Internet Archive built on Nostr + Blossom. No single point of failure. Content-addressed storage. Censorship-resistant by design.
-
-NAAN nodes are agents that download, archive, and re-upload web content to [Blossom](https://github.com/hzrd149/blossom) servers, then publish archive receipts as [kind 4554](https://github.com/fiatjaf/nostr-web-archiver) events on Nostr relays — creating a queryable, decentralized index of preserved content.
+Save web pages as single HTML files. Keep them on your computer or publish signed receipts on Nostr and copies on Blossom. Browse public archives at [naan.dergigi.com](https://naan.dergigi.com).
 
 ## Quick start
+
+### Install on Omarchy or another x86-64 Linux desktop
+
+The [Linux release](https://github.com/dergigi/naan/releases/tag/v0.20.0) includes the `naand` daemon, the `naan` CLI and a local dashboard. Use your normal user account. No sudo, Go, Node.js, OpenClaw, browser extension or Nostr account is needed.
+
+```bash
+mkdir -p ~/Downloads/naan-0.20.0
+cd ~/Downloads/naan-0.20.0
+release=https://github.com/dergigi/naan/releases/download/v0.20.0
+curl -fLO "$release/naan-linux-amd64.tar.gz" &&
+curl -fLO "$release/SHA256SUMS" &&
+sha256sum -c SHA256SUMS &&
+tar -xzf naan-linux-amd64.tar.gz &&
+./naan-linux-amd64/install.sh &&
+systemctl --user daemon-reload &&
+systemctl --user start naand
+```
+
+Save your first page and open the resulting file offline. Use `~/.local/bin/naan` if that directory is missing from PATH.
+
+```sh
+naan status
+file=$(naan archive https://example.com/) && xdg-open "$file"
+naan dashboard
+```
+
+The dashboard command prints a private link to the embedded interface at `127.0.0.1:4554`. Keep that link secret. The daemon starts in **local only** mode. A local request contacts the website and writes a single self-contained HTML file. Repeating the same URL returns the saved file. Local requests never go to relays or Blossom, even if public monitoring is enabled.
+
+- Run `systemctl --user enable naand` for automatic startup, or `systemctl --user stop naand` to stop. Use `journalctl --user -u naand` for diagnostics.
+- The private directory `~/.local/share/naan/` holds `node.key`, the dashboard token, `state.db` and `archives/`. Keep this directory private. Back up the entire directory while stopped. Files stay until you remove them. Monitor free disk space.
+- The native capture engine saves static HTML, inlines supported same-origin styles and images, and disables scripts and live resources. Pages requiring JavaScript, login or third-party assets may be incomplete. It accepts public IPv4 destinations, up to 5 MiB of HTML and 32 asset downloads within a 12 MiB budget. It does not run SingleFile or archive video.
+- To build from source with Go 1.26+ and Make, run `make test build`, then `bin/naand` and `bin/naan status` in separate terminals. `make linux` creates the x86-64 package. The repository's `./naan` shell launcher is separate from the compiled CLI.
+
+### Optional public archiving
+
+Select a policy in the dashboard or run `naan start self YOUR_NPUB` with your **personal public** npub. The daemon uses its own generated key to sign receipts. Choose **Me and people I follow** to include your Nostr follow list or **Everyone** to serve arbitrary requesters. Accepting public requests uses disk and bandwidth and exposes the node's IP address to requested sites. Use an isolated host for untrusted requests.
+
+The node checks public relays every minute for signed 📚 reactions from the last 24 hours. It checks for existing receipts before saving a new page. The queue survives restarts and allows three processing attempts per URL. Successful mirror uploads and signed receipts are reused after a failure. The daemon checks that a relay can return the signed receipt. `naan pause` stops new public work and keeps local capture available. An in-progress job may finish. The policy persists across restarts.
+
+To test **Myself** through the public viewer, sign a real request with the matching Nostr account. Guest requests use a one-time identity. Public requests, URLs and uploaded copies are public. The daemon connects to external Nostr and Blossom servers. Neither server runs on your desktop.
+
+### Run the viewer from source
 
 Use Bash, Git and Node.js 24 or newer with npm. The first command installs dependencies from the lockfile. You can run the viewer and the worker independently.
 
@@ -45,9 +85,9 @@ Point your HTTPS reverse proxy at `127.0.0.1:4173` and forward all paths. Set HO
 
 Choose **Request an archive** and enter a public HTTP or HTTPS URL. **Send public request** publishes the URL including its query string. Never include a private link or token. Use a one-time browser key or select a Nostr browser signer. The viewer remembers the last confirmed request on this device. Reopen the dialog and choose **Check for a capture**. A relay acknowledgement means a relay accepted the request. A node still has to save the page.
 
-Clients sign a kind 17 event with content 📚, one `["r", "https://example.org/"]` tag and `["t", "naan"]`. The lightweight node verifies the signature and checks for a newer receipt. After a successful upload it publishes kind 4554 with the source (`r`), request ID (`e`), requester (`p`), SHA-256 (`x`) and mirrors (`url`). Other nodes may skip requests, including previously archived pages. Multiple nodes can capture the same page. Older receipts may omit the request ID, so the viewer distinguishes a later capture from a direct response.
+Clients sign a kind 17 event with content 📚, [NIP-73](https://github.com/nostr-protocol/nips/blob/master/73.md) tags `["i", "https://example.org/"]` and `["k", "web"]`, and an `r` tag with the same URL for older workers. No NAAN hashtag is required. The lightweight node verifies the signature and checks for a newer receipt. After a successful upload it publishes kind 4554 with the source (`r`), request ID (`e`), requester (`p`), SHA-256 (`x`) and mirrors (`url`). Other nodes may skip requests, including previously archived pages. Multiple nodes can capture the same page. Older receipts may omit the request ID, so the viewer distinguishes a later capture from a direct response.
 
-### Run an archival node
+### Alternative Node.js worker
 
 ```sh
 ./naan node --dry-run
@@ -61,7 +101,7 @@ This checks public relays once without creating a key, fetching requested pages 
 
 Leave it running or stop with Ctrl+C. No schedule is installed. Back up `~/.naan/node.key` privately (mode 600). Keep the processed request markers in `~/.naan/processed`. To change the directory set NAAN_DATA to an absolute path outside the checkout. NAAN_BLOSSOM accepts space-separated HTTPS origins and defaults to blossom.primal.net and cdn.hzrd149.com.
 
-The node asks each relay for up to 100 tagged requests from the last 24 hours, tries up to three jobs per pass and waits a minute between passes. Failed jobs wait 15 minutes before retrying while running. This worker saves static HTML (5 MiB) with up to 24 optional images and stylesheets (12 MiB total). It uses public IPv4 addresses and runs no page scripts. For browser rendering or video, see the advanced scripts below.
+The node asks each relay for up to 100 recent reactions from the last 24 hours, tries up to three jobs per pass and waits a minute between passes. Failed jobs wait 15 minutes before retrying while running. This worker saves static HTML (5 MiB) with up to 24 optional images and stylesheets (12 MiB total). It uses public IPv4 addresses and runs no page scripts. For browser rendering or video, see the advanced scripts below.
 
 ## Search and operations
 

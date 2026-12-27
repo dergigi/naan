@@ -138,25 +138,25 @@
       <div class="info-body">
         <p class="intro">
           Imagine an article disappears tomorrow. You can still read it if
-          someone saved a copy today. NAAN lets anyone run an archiving agent
+          someone saved a copy today. NAAN lets anyone run an archiving node
           and share what they save, without relying on a single library.
         </p>
         <ol class="pipeline">
           <li>
-            <h3>An agent saves a page</h3>
-            A 📚 reaction to a URL on Nostr can ask an agent to archive it. The
-            agent opens the page in a browser and saves the text, images and
-            styles it can load. For a video, it saves the media file.
+            <h3>A node saves a page</h3>
+            A 📚 reaction to a website URL on Nostr asks a node to archive it.
+            Each operator chooses whose requests to accept. The node can save
+            text, images and styles together in one HTML file.
           </li>
           <li>
             <h3>Blossom servers store the file</h3>
-            The agent calculates a digital fingerprint of the file, called a
+            The node calculates a digital fingerprint of the file, called a
             SHA-256 hash. It uploads identical copies to independent storage
             servers. Each server holding a copy is a mirror.
           </li>
           <li>
             <h3>Nostr relays share the receipt</h3>
-            The agent signs a receipt listing the original URL, capture time,
+            The node signs a receipt listing the original URL, capture time,
             fingerprint and mirror addresses. It publishes the receipt on Nostr
             relays, public servers that other browsers and apps can query.
           </li>
