@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-27
+
+### Changed
+
+- Choose any node setting directly or skip setup entirely. Skipping preserves the current policy, personal account and server choices.
+- The dashboard puts local capture and the three most recent jobs first. Expand a job for its URL and errors, or open node details for storage and relay health.
+- Renaming a node no longer prompts for public sharing confirmation. Changes to public access or active servers still require confirmation.
+
 ## [0.21.0] - 2026-12-27
 
 ### Added
