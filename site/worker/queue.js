@@ -34,14 +34,11 @@ export async function identity(dir) {
 
 export async function pending(servers) {
   const events = await collect(
-    { kinds: [17], "#t": ["naan"], since: now() - windowSeconds, limit: 100 },
+    { kinds: [17], since: now() - windowSeconds, limit: 100 },
     servers,
   );
   return events
-    .filter(
-      (e) =>
-        requestedURL(e) && e.tags.some((t) => t[0] === "t" && t[1] === "naan"),
-    )
+    .filter(requestedURL)
     .sort((a, b) => a.created_at - b.created_at);
 }
 

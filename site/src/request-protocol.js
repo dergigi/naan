@@ -41,8 +41,9 @@ export function requestEvent(url) {
     created_at: now(),
     content: "📚",
     tags: [
+      ["i", publicURL(url)],
+      ["k", "web"],
       ["r", publicURL(url)],
-      ["t", "naan"],
     ],
   };
 }
@@ -56,8 +57,14 @@ export function requestedURL(event) {
     event.created_at > now() + 60
   )
     return;
-  const urls = event.tags.filter((tag) => tag[0] === "r");
-  if (urls.length === 1) return publicURL(urls[0][1]);
+  const urls = event.tags.filter(([key]) => key === "i" || key === "r");
+  if (
+    urls.some(([key]) => key === "i") &&
+    !event.tags.some(([key, value]) => key === "k" && value === "web")
+  )
+    return;
+  if (urls.length && urls.every((t) => t[1] === urls[0][1]))
+    return publicURL(urls[0][1]);
 }
 
 // A relay connection alone is not an acknowledgement of publication.

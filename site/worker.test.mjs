@@ -45,6 +45,18 @@ test("reject private addresses, stale and ambiguous requests", () => {
     assert.equal(publicURL(url), undefined);
   const event = requestEvent("https://example.org/#private");
   assert.equal(requestedURL(event), "https://example.org/");
+  assert.deepEqual(event.tags.slice(0, 2), [
+    ["i", "https://example.org/"],
+    ["k", "web"],
+  ]);
+  assert.equal(
+    requestedURL({ ...event, tags: event.tags.slice(0, 2) }),
+    "https://example.org/",
+  );
+  assert.equal(
+    requestedURL({ ...event, tags: event.tags.slice(2) }),
+    "https://example.org/",
+  );
   assert.equal(requestedURL({ ...event, created_at: 0 }), undefined);
   assert.equal(
     requestedURL({
