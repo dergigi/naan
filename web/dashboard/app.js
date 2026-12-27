@@ -177,20 +177,22 @@ let page,
   initial,
   draft,
   selected,
-  onboarding,
+  wizard,
   saving = false;
 function policyView() {
   $("identity").hidden = !["self", "follows"].includes(policy());
   $("policy-note").textContent = {
-    local: "Ignore Nostr requests. You can still save pages here.",
-    self: "Your 📚 reactions publish the requested pages.",
-    follows:
-      "Your 📚 reactions and those of people you follow publish the requested pages.",
+    local: "Save pages on this node. Ignore public requests.",
+    self: "Publish pages you request with a 📚 reaction.",
+    follows: "Publish pages requested with 📚 by you or anyone you follow.",
     everyone: "Anyone can ask your node to fetch and publish a page.",
   }[policy()];
 }
 form.onchange = (event) => {
-  if (event.target.name === "policy") policyView();
+  if (event.target.name === "policy") {
+    issue("");
+    policyView();
+  }
 };
 function issue(text) {
   $("setup-error").textContent = text;
@@ -305,56 +307,71 @@ function needsConfirmation() {
 
 function overview() {
   const dirty = changed();
-  $("heading").textContent = onboarding ? "Set up node" : "Node settings";
+  $("heading").textContent = wizard ? "Review setup" : "Node settings";
   $("effect").textContent = dirty
     ? "Review your changes before saving."
-    : onboarding
-      ? "Change what you like. You can skip the rest."
+    : wizard
+      ? "Your current settings will stay in place."
       : "";
+  $("run-setup").hidden = wizard || dirty;
   $("confirm-label").hidden = !needsConfirmation();
   $("confirm").checked = false;
-  $("back").textContent = dirty
-    ? "Discard"
-    : onboarding
-      ? "Skip for now"
-      : "Done";
-  $("next").hidden = !dirty;
-  $("next").textContent = "Save changes";
+  $("back").textContent = wizard ? "Back" : dirty ? "Discard" : "Done";
+  $("next").hidden = !wizard && !dirty;
+  $("next").textContent = dirty ? "Save changes" : "Done";
   const list = $("review");
   list.replaceChildren();
-  for (const [key, title, value] of [
+  const rows = [
+    ["access", "Archive scope", policies[draft.Policy]],
     ["label", "Node name", draft.Profile.Name],
-    ["access", "Nostr requests", policies[draft.Policy]],
-    ["relay", "Nostr relays", draft.Profile.Relays.length],
-    ["blossom", "Blossom servers", draft.Profile.Mirrors.length],
-  ]) {
+  ];
+  if (!wizard || draft.Policy !== "local") {
+    rows.push(
+      ["relay", "Nostr relays", draft.Profile.Relays.length],
+      ["blossom", "Blossom servers", draft.Profile.Mirrors.length],
+    );
+  }
+  for (const [key, title, value] of rows) {
     const row = add(list, "button", "");
     row.type = "button";
     row.onclick = () => {
-      if (!saving) show(key);
+      if (!saving) show(key, true);
     };
     add(row, "span", title);
     add(row, "small", value);
   }
 }
 
-function show(key) {
+// Opening a row from review edits only that row, then returns to review.
+let editingRow;
+function show(key, edit = false) {
+  editingRow = edit;
   page = key;
   issue("");
   for (const section of form.querySelectorAll("section"))
     section.hidden = section.id !== key;
+  const guided = wizard && !editingRow;
+  $("progress").hidden = !guided;
+  $("progress").textContent = guided
+    ? "Step " + { access: 1, label: 2, overview: 3 }[key] + " of 3"
+    : "";
+  $("skip").hidden = !(guided && key === "label");
   if (key === "overview") overview();
   else {
     $("heading").textContent = $(key).dataset.title;
-    $("back").textContent = onboarding ? "Skip" : "Cancel";
-    $("next").textContent = "Review";
+    $("back").textContent = !guided
+      ? "Cancel"
+      : key === "access"
+        ? "Skip for now"
+        : "Back";
+    $("next").textContent = guided && key === "access" ? "Continue" : "Review";
     $("next").hidden = false;
     if (key === "label") {
       $("name").value = draft.Profile.Name;
       $("roll").setAttribute("aria-label", "Roll another name");
       $("label").querySelector("details").open = false;
     } else if (key === "access") {
-      $("owner").value = draft.Owner;
+      $("owner").value = draft.Owner || initial.Owner;
       form.elements.policy.value = draft.Policy;
       policyView();
     } else {
@@ -385,7 +402,7 @@ $("roll").onclick = () => {
 $("customize").onclick = () => {
   const { Settings, Identity, Directory, Defaults } = statusData;
   $("notice").textContent = "";
-  onboarding = firstVisit(statusData);
+  wizard = firstVisit(statusData);
   original = JSON.stringify(Settings);
   initial = {
     ...Settings,
@@ -395,20 +412,30 @@ $("customize").onclick = () => {
   $("npub").textContent = Identity;
   $("backup").textContent = Directory;
   setup.showModal();
-  show("overview");
+  show(wizard ? "access" : "overview");
 };
-$("close").onclick = () => setup.close();
-$("back").onclick = () => {
-  if (page !== "overview") return show("overview");
-  if (onboarding && !changed()) {
+function finishSetup() {
+  if (firstVisit(statusData)) {
     localStorage.setItem("setupSkipped", "1");
     $("settings-label").textContent = "Settings";
   }
   setup.close();
+}
+$("run-setup").onclick = () => {
+  wizard = true;
+  show("access");
+};
+$("close").onclick = () => setup.close();
+$("skip").onclick = () => show("overview");
+$("back").onclick = () => {
+  if (editingRow) return show("overview");
+  if (!wizard) return setup.close();
+  if (page === "access") return finishSetup();
+  show(page === "label" ? "access" : "label");
 };
 setup.oncancel = (event) => {
-  if (saving || page !== "overview") event.preventDefault();
-  if (!saving && page !== "overview") show("overview");
+  if (saving || editingRow) event.preventDefault();
+  if (!saving && editingRow) show("overview");
 };
 form.onsubmit = async (event) => {
   event.preventDefault();
@@ -419,7 +446,11 @@ form.onsubmit = async (event) => {
       return issue("Choose a name without secret keys, or go back.");
     draft.Profile.Name = name;
   } else if (page === "access") {
-    const owner = $("identity").hidden ? "" : $("owner").value.trim();
+    const owner = $("identity").hidden
+      ? ""
+      : $("owner")
+          .value.trim()
+          .replace(/^nostr:/i, "");
     if (!$("identity").hidden && !/^npub1[a-z0-9]{58}$/.test(owner))
       return issue("Enter a valid personal npub.");
     draft.Policy = policy();
@@ -431,8 +462,9 @@ form.onsubmit = async (event) => {
     if (!selected.length) return issue("Select at least one address.");
     draft.Profile[key] = selected;
   }
+  if (page === "access" && wizard && !editingRow) return show("label");
   if (page !== "overview") return show("overview");
-  if (!changed()) return;
+  if (!changed()) return finishSetup();
   if (needsConfirmation() && !$("confirm").checked)
     return issue("Confirm public archiving before saving.");
   saving = true;

@@ -303,6 +303,13 @@ dialog::backdrop {
   width: 44px;
   padding: 0;
 }
+#progress {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 4px;
+  color: var(--blue);
+  font-weight: 620;
+}
 #heading {
   margin: 0;
   outline: none;
@@ -360,6 +367,10 @@ dialog::backdrop {
   font-size: 14px;
   margin: 18px 0 12px;
   font-weight: 620;
+}
+#owner-note {
+  font-size: 13px;
+  margin-top: 5px;
 }
 #owner {
   font-size: 16px;
@@ -423,6 +434,9 @@ fieldset label:has(:checked) {
   background: white;
   border-top: 1px solid var(--line);
   padding: 14px 24px;
+}
+#skip {
+  margin-left: auto;
 }
 #back {
   margin-left: -12px;
