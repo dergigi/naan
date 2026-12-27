@@ -372,6 +372,12 @@ dialog::backdrop {
   margin: 18px 0 12px;
   font-weight: 620;
 }
+#lookup {
+  padding: 10px 12px;
+  background: var(--wash);
+  border-radius: 8px;
+  color: var(--ink);
+}
 #owner-note {
   font-size: 13px;
   margin-top: 5px;

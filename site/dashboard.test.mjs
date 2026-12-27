@@ -275,6 +275,37 @@ try {
   await click("#customize");
   await click("#run-setup");
   await p.check("[value=follows]");
+  const lookups = [];
+  await p.route("**/api/resolve-owner", (route) => {
+    const input = route.request().postDataJSON().Owner;
+    lookups.push(input);
+    if (input === "missing.example")
+      return route.fulfill({
+        status: 400,
+        body: "no NIP-05 entry for this name",
+      });
+    return route.fulfill({ json: { Owner: account } });
+  });
+  await p.fill("#owner", "nsec1secret@example.org");
+  await next();
+  assert.equal(lookups.length, 0);
+  await p.fill("#owner", "missing.example");
+  await next();
+  await p.getByText("no NIP-05 entry for this name").waitFor();
+  await p.fill("#owner", "alice@example.org");
+  await next();
+  await p.waitForSelector("#lookup code");
+  await p.fill("#owner", "dergigi.com");
+  assert(await p.isHidden("#lookup"));
+  await next();
+  await p.waitForSelector("#lookup code");
+  assert.equal(await p.innerText("#lookup code"), account);
+  assert.deepEqual(lookups, [
+    "missing.example",
+    "alice@example.org",
+    "dergigi.com",
+  ]);
+  await check("resolved");
   await next();
   await click("#skip");
   assert(!proposed);

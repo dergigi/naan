@@ -188,19 +188,19 @@
               >
             </fieldset>
             <div id="identity" hidden>
-              <label for="owner">Your personal npub</label>
+              <label for="owner">Your npub or NIP-05 address</label>
               <input
                 id="owner"
-                placeholder="npub1…"
+                placeholder="npub1…, you@example.org or dergigi.com"
                 aria-describedby="owner-note"
                 autocapitalize="off"
                 autocomplete="off"
                 spellcheck="false"
               />
               <p id="owner-note">
-                Use your Nostr public key. The node signs receipts with its own
-                key.
+                Use your personal identity. The node signs with its own key.
               </p>
+              <p id="lookup" role="status" hidden></p>
             </div>
             <p id="policy-note" aria-live="polite"></p>
           </section>

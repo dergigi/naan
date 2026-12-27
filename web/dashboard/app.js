@@ -4,7 +4,7 @@ if (location.hash) {
   history.replaceState(null, "", "/");
 }
 const token = sessionStorage.getItem("token");
-async function api(path, body) {
+async function api(path, body, signal) {
   const res = await fetch("/api/" + path, {
     method: body ? "POST" : "GET",
     headers: {
@@ -12,6 +12,7 @@ async function api(path, body) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),
+    signal,
   });
   if (!res.ok) throw Error(await res.text());
   return path.startsWith("files/") ? res.blob() : res.json();
@@ -179,8 +180,66 @@ let page,
   selected,
   wizard,
   saving = false;
+let lookup, resolvedOwner;
+const ownerInput = () =>
+  $("owner")
+    .value.trim()
+    .replace(/^nostr:/i, "");
+function needsLookup() {
+  return !$("identity").hidden && /[.@]/.test(ownerInput());
+}
+function resetLookup() {
+  lookup?.abort();
+  lookup = null;
+  resolvedOwner = null;
+  $("lookup").hidden = true;
+  $("lookup").replaceChildren();
+  if (page !== "access") return;
+  $("next").disabled = false;
+  $("next").textContent = needsLookup()
+    ? "Look up"
+    : wizard && !editingRow
+      ? "Continue"
+      : "Review";
+  issue("");
+}
+$("owner").oninput = resetLookup;
+setup.onclose = resetLookup;
+async function lookupOwner() {
+  const request = new AbortController();
+  lookup = request;
+  issue("");
+  $("next").disabled = true;
+  $("lookup").hidden = false;
+  $("lookup").textContent = "Looking up your public key…";
+  try {
+    const { Owner } = await api(
+      "resolve-owner",
+      { Owner: ownerInput() },
+      request.signal,
+    );
+    if (request.signal.aborted) return;
+    if (!/^npub1[a-z0-9]{58}$/.test(Owner)) throw Error("No public key found.");
+    resolvedOwner = Owner;
+    $("lookup").textContent = "Check this key. Only the npub will be saved.";
+    add($("lookup"), "code", Owner);
+    $("next").textContent = "Use this npub";
+    $("lookup").scrollIntoView({ block: "nearest" });
+  } catch (e) {
+    if (request.signal.aborted) return;
+    $("lookup").hidden = true;
+    issue(e.message);
+  } finally {
+    if (lookup === request) {
+      lookup = null;
+      $("next").disabled = false;
+    }
+  }
+}
+
 function policyView() {
   $("identity").hidden = !["self", "follows"].includes(policy());
+  resetLookup();
   $("policy-note").textContent = {
     local: "Save pages on this node. Ignore public requests.",
     self: "Publish pages you request with a 📚 reaction.",
@@ -356,6 +415,7 @@ function overview() {
 // Opening a row from review edits only that row, then returns to review.
 let editingRow;
 function show(key, edit = false) {
+  if (page === "access") resetLookup();
   editingRow = edit;
   page = key;
   issue("");
@@ -450,20 +510,23 @@ setup.oncancel = (event) => {
 };
 form.onsubmit = async (event) => {
   event.preventDefault();
-  if (saving) return;
+  if (saving || lookup) return;
   if (page === "label") {
     const name = $("name").value.trim();
     if (!name || /nsec1/i.test(name))
       return issue("Choose a name without secret keys, or go back.");
     draft.Profile.Name = name;
   } else if (page === "access") {
+    if (!$("identity").hidden && /nsec1/i.test(ownerInput()))
+      return issue(
+        "Keep your secret key private. Use an npub or NIP-05 address.",
+      );
+    if (needsLookup() && !resolvedOwner) return lookupOwner();
     const owner = $("identity").hidden
       ? ""
-      : $("owner")
-          .value.trim()
-          .replace(/^nostr:/i, "");
+      : resolvedOwner || ownerInput().toLowerCase();
     if (!$("identity").hidden && !/^npub1[a-z0-9]{58}$/.test(owner))
-      return issue("Enter a valid personal npub.");
+      return issue("Enter your npub, a NIP-05 address or a domain.");
     draft.Policy = policy();
     draft.Owner = owner;
   } else if (page !== "overview") {
