@@ -102,12 +102,12 @@ run() {
 }
 : > "$BOX/requests"
 run 0 idle
-request https://one.invalid/story > "$BOX/requests"
+request 'https://one.invalid/story;a=1' > "$BOX/requests"
 OUTAGE=yes run 1 failed
 run 0 success
 jq -es --slurpfile req "$BOX/requests" 'any(.[]; .kind==4554 and
-  any(.tags[]; .==["e",$req[0].id]) and any(.tags[]; .[0]=="p" and .[1]==$req[0].pubkey))' "$BOX/events"
-request https://one.invalid/story >> "$BOX/requests"
+  any(.tags[]; .==["e",$req[0].id]) and any(.tags[]; .==$req[0].tags[0]) and any(.tags[]; .[0]=="p" and .[1]==$req[0].pubkey))' "$BOX/events"
+request 'https://one.invalid/story;a=1' >> "$BOX/requests"
 run 0 idle
 request https://two.invalid/story >> "$BOX/requests"
 request https://blocked.invalid/story >> "$BOX/requests"

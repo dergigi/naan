@@ -256,7 +256,8 @@ TAG_ARGS=()
 for BURL in "${BLOSSOM_URLS[@]}"; do
   TAG_ARGS+=(-t "url=$BURL")
 done
-TAG_ARGS+=(-t "r=$URL")
+# nak splits command-line tag values at semicolons. Preserve the full source URL.
+SOURCE=$(jq -nc --arg url "$URL" '{tags:[["r",$url]]}')
 if [[ -n "${NAAN_REQUEST_ID:-}" ]]; then TAG_ARGS+=(-t "e=$NAAN_REQUEST_ID"); fi
 TAG_ARGS+=(-t "x=$SHA256")
 TAG_ARGS+=(-t "m=$MIMETYPE")
@@ -279,7 +280,7 @@ fi
 if [[ -n "$JOB" && -s "$JOB/signed" ]]; then
   SIGNED=$(cat "$JOB/signed")
 else
-  SIGNED=$(NOSTR_SECRET_KEY="$NSEC" nak event -k 4554 "${TAG_ARGS[@]}" --ts "$TIMESTAMP" -c "" </dev/null)
+  SIGNED=$(NOSTR_SECRET_KEY="$NSEC" nak event -k 4554 "${TAG_ARGS[@]}" --ts "$TIMESTAMP" -c "" <<< "$SOURCE")
   if [[ -n "$JOB" ]]; then
     printf '%s\n' "$SIGNED" > "$JOB/signed.tmp"
     mv "$JOB/signed.tmp" "$JOB/signed"
@@ -312,7 +313,6 @@ echo "[3.5] Publishing kind 30041 archive announcement..."
 
 TAG_ARGS_30041=()
 TAG_ARGS_30041+=(-t "d=$SHA256")
-TAG_ARGS_30041+=(-t "r=$URL")
 [ -n "$TITLE" ] && TAG_ARGS_30041+=(-t "title=$TITLE")
 TAG_ARGS_30041+=(-t "x=$SHA256")
 for BURL in "${BLOSSOM_URLS[@]}"; do
@@ -333,7 +333,7 @@ fi
 
 # The primary receipt is already published. A secondary relay rejection
 # must not skip its timestamp or report the capture itself as failed.
-if SIGNED=$(NOSTR_SECRET_KEY="$NSEC" nak event -k 30041 "${TAG_ARGS_30041[@]}" --ts "$TIMESTAMP" -c "" </dev/null) &&
+if SIGNED=$(NOSTR_SECRET_KEY="$NSEC" nak event -k 30041 "${TAG_ARGS_30041[@]}" --ts "$TIMESTAMP" -c "" <<< "$SOURCE") &&
    EVENT_ID_30041=$(jq -er '.id | select(test("^[a-f0-9]{64}$"))' <<< "$SIGNED") &&
    nak event "${RELAYS[@]}" <<< "$SIGNED"; then
   echo "  Kind 30041 event: $EVENT_ID_30041"

@@ -207,6 +207,7 @@ $NEW_REACTIONS"
 done
 
 if [ "$QUERY_SUCCESS_COUNT" -eq 0 ]; then
+  echo "NAAN status=failed reason=relay-outage" >&2
   echo "[Error] All relay queries failed ($QUERY_FAIL_COUNT failures); archive reaction state is unknown" >&2
   exit 1
 fi
@@ -236,6 +237,7 @@ while IFS= read -r event_json <&3; do
 
   [[ "$EVENT_ID" =~ ^[0-9a-f]{64}$ && "$CREATED_AT" =~ ^[0-9]{1,10}$ ]] || continue
   (( CREATED_AT <= NOW + 60 )) || continue
+  jq -e '.kind==17' <<< "$event_json" >/dev/null || continue
   nak verify <<< "$event_json" >/dev/null 2>&1 || continue
 
   if is_processed "$EVENT_ID"; then
@@ -267,7 +269,10 @@ while IFS= read -r event_json <&3; do
   JOB="$STATE_DIR/jobs/$EVENT_ID"
   tries=0
   if [[ -f "$JOB/tries" ]]; then tries=$(cat "$JOB/tries"); fi
-  if (( tries >= 3 )); then continue; fi
+  if (( tries >= 3 )); then
+    echo "[Skip] Retry limit reached: $EVENT_ID"
+    continue
+  fi
   if (( ATTEMPTS >= MAX_ARCHIVES_PER_RUN )); then break; fi
   SENDER_NAME=$(resolve_name "$SENDER")
   echo ""
@@ -275,9 +280,15 @@ while IFS= read -r event_json <&3; do
   echo "[Reaction] Event: $EVENT_ID"
   echo "[Archive] Target: $TARGET_URL"
 
+  if [[ $DRY_RUN == false ]]; then
+    mkdir -p -m 700 "$JOB"
+    tries=$((tries+1))
+    echo "$tries" > "$JOB/tries.tmp"
+    mv "$JOB/tries.tmp" "$JOB/tries"
+  fi
   # Fail closed when duplicate detection is unavailable.
   if ! existing=$(bash "$SCRIPT_DIR/lookup-archive.sh" "$TARGET_URL" </dev/null); then
-    echo "[Error] Cannot check receipts for $EVENT_ID" >&2
+    echo "[Error] Cannot check receipts for $EVENT_ID attempt=$tries/3" >&2
     FAILED=$((FAILED+1))
     ATTEMPTS=$((ATTEMPTS+1))
     continue
@@ -295,10 +306,6 @@ while IFS= read -r event_json <&3; do
     continue
   fi
 
-  mkdir -p -m 700 "$JOB"
-  tries=$((tries+1))
-  echo "$tries" > "$JOB/tries.tmp"
-  mv "$JOB/tries.tmp" "$JOB/tries"
   if ! ARCHIVE_OUTPUT=$(NAAN_JOB="$JOB" NAAN_REQUEST_ID="$EVENT_ID" bash "$SCRIPT_DIR/archive-url.sh" "$TARGET_URL" --requester "$SENDER" </dev/null 2>&1); then
     FAILED=$((FAILED+1))
     echo "[Error] Archive failed request=$EVENT_ID attempt=$tries/3" >&2
