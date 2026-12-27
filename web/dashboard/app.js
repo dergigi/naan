@@ -43,7 +43,7 @@ function render(s) {
   statusData = s;
   const profile = s.Settings.Profile;
   $("node-name").textContent = profile?.Name || "NAAN";
-  $("settings-label").textContent = profile ? "Settings" : "Set up node";
+  $("settings-label").textContent = firstVisit(s) ? "Set up node" : "Settings";
   $("customize").hidden = false;
   $("panel").hidden = false;
   const local = s.Settings.Policy === "local";
@@ -163,7 +163,9 @@ if (token) {
 $("pause").onclick = () => action("settings", { Policy: "local" });
 const setup = $("setup"),
   form = $("configure");
-const steps = [...form.querySelectorAll(".step")];
+function firstVisit(s) {
+  return !s.Settings.Profile && !localStorage.getItem("setupSkipped");
+}
 const policies = {
   local: "Local only",
   self: "Only me",
@@ -171,15 +173,22 @@ const policies = {
   everyone: "Everyone",
 };
 const policy = () => form.elements.policy.value;
-let page = 0,
-  draft,
+let page,
+  original,
   initial,
-  editing = false,
+  draft,
+  selected,
+  onboarding,
   saving = false;
 function policyView() {
   $("identity").hidden = !["self", "follows"].includes(policy());
-  $("public-warning").hidden = policy() === "local";
-  $("confirm").checked = false;
+  $("policy-note").textContent = {
+    local: "Ignore Nostr requests. You can still save pages here.",
+    self: "Your 📚 reactions publish the requested pages.",
+    follows:
+      "Your 📚 reactions and those of people you follow publish the requested pages.",
+    everyone: "Anyone can ask your node to fetch and publish a page.",
+  }[policy()];
 }
 form.onchange = (event) => {
   if (event.target.name === "policy") policyView();
@@ -191,7 +200,7 @@ function issue(text) {
 function servers(key) {
   const box = $(key),
     scheme = key === "Relays" ? "wss" : "https";
-  const selected = draft[key];
+
   box.replaceChildren();
   const list = add(box, "div", "");
   list.className = "choices";
@@ -269,132 +278,161 @@ function servers(key) {
   reset.type = "button";
   reset.className = "plain";
   reset.onclick = () => {
-    draft[key] = [...statusData.Defaults[key]];
+    selected = [...statusData.Defaults[key]];
     servers(key);
     issue("");
   };
-  if (policy() === "local")
-    add(
-      box,
-      "p",
-      "Local only · These choices are saved for later. No connection will be made.",
-    );
+  if (draft.Policy === "local")
+    add(box, "p", "Inactive while your node is local only.");
 }
-function review() {
-  const local = policy() === "local";
-  $("effect").textContent = local
-    ? "Local captures stay on this computer. The node won’t start any new public jobs."
-    : "The node will check for 📚 requests from the last 24 hours. Accepted requests make the URL, page and signed receipt public.";
-  $("confirm-label").hidden = local;
+
+const serverKey = { relay: "Relays", blossom: "Mirrors" };
+function changed() {
+  return JSON.stringify(draft) !== JSON.stringify(initial);
+}
+
+function needsConfirmation() {
+  if (draft.Policy === "local") return false;
+  return (
+    draft.Policy !== initial.Policy ||
+    draft.Owner !== initial.Owner ||
+    Object.values(serverKey).some(
+      (key) =>
+        JSON.stringify(draft.Profile[key]) !==
+        JSON.stringify(initial.Profile[key]),
+    )
+  );
+}
+
+function overview() {
+  const dirty = changed();
+  $("heading").textContent = onboarding ? "Set up node" : "Node settings";
+  $("effect").textContent = dirty
+    ? "Review your changes before saving."
+    : onboarding
+      ? "Change what you like. You can skip the rest."
+      : "";
+  $("confirm-label").hidden = !needsConfirmation();
   $("confirm").checked = false;
+  $("back").textContent = dirty
+    ? "Discard"
+    : onboarding
+      ? "Skip for now"
+      : "Done";
+  $("next").hidden = !dirty;
+  $("next").textContent = "Save changes";
   const list = $("review");
   list.replaceChildren();
-  for (const [label, value, target] of [
-    ["Node name", $("name").value.trim(), 0],
-    ["Access", policies[policy()], 1],
-    ["Account", $("identity").hidden ? "" : $("owner").value.trim()],
-    ["Nostr relays", draft.Relays.join("\n"), 2],
-    ["Blossom servers", draft.Mirrors.join("\n"), 3],
+  for (const [key, title, value] of [
+    ["label", "Node name", draft.Profile.Name],
+    ["access", "Nostr requests", policies[draft.Policy]],
+    ["relay", "Nostr relays", draft.Profile.Relays.length],
+    ["blossom", "Blossom servers", draft.Profile.Mirrors.length],
   ]) {
-    if (!value) continue;
-    const term = add(list, "dt", label);
-    if (target !== undefined) {
-      const edit = add(term, "button", "Edit");
-      edit.setAttribute("aria-label", "Edit " + label);
-      edit.type = "button";
-      edit.className = "plain";
-      edit.onclick = () => {
-        if (saving) return;
-        editing = true;
-        step(target);
-      };
-    }
-    add(list, "dd", value);
+    const row = add(list, "button", "");
+    row.type = "button";
+    row.onclick = () => {
+      if (!saving) show(key);
+    };
+    add(row, "span", title);
+    add(row, "small", value);
   }
 }
-function step(i) {
-  page = i;
+
+function show(key) {
+  page = key;
   issue("");
-  steps.forEach((s, j) => (s.hidden = i !== j));
-  $("steps").hidden = editing;
-  $("progress").textContent = editing
-    ? "Node settings"
-    : "Node setup · " + (i + 1) + " of " + steps.length;
-  $("steps").replaceChildren();
-  steps.forEach((_, j) =>
-    add($("steps"), "span", "").classList.toggle("done", j <= i),
-  );
-  $("heading").textContent = steps[i].dataset.title;
-  $("back").textContent = editing || i === 0 ? "Cancel" : "Back";
-  $("next").textContent =
-    i === 4
-      ? policy() === "local"
-        ? "Save settings"
-        : "Enable archiving"
-      : editing
-        ? "Review"
-        : "Continue";
-  if (i === 2 || i === 3) servers(i === 2 ? "Relays" : "Mirrors");
-  if (i === 4) review();
+  for (const section of form.querySelectorAll("section"))
+    section.hidden = section.id !== key;
+  if (key === "overview") overview();
+  else {
+    $("heading").textContent = $(key).dataset.title;
+    $("back").textContent = onboarding ? "Skip" : "Cancel";
+    $("next").textContent = "Review";
+    $("next").hidden = false;
+    if (key === "label") {
+      $("name").value = draft.Profile.Name;
+      $("label").querySelector("details").open = false;
+    } else if (key === "access") {
+      $("owner").value = draft.Owner;
+      form.elements.policy.value = draft.Policy;
+      policyView();
+    } else {
+      selected = [...draft.Profile[serverKey[key]]];
+      servers(serverKey[key]);
+    }
+  }
   $("heading").focus({ preventScroll: true });
   setup.scrollTop = 0;
 }
+
 $("customize").onclick = () => {
-  const { Settings: s, Identity, Directory, Defaults } = statusData;
-  initial = JSON.stringify(s);
-  const p = s.Profile || Defaults;
-  draft = { Relays: [...p.Relays], Mirrors: [...p.Mirrors] };
-  $("name").value = s.Profile?.Name || "My archive";
+  const { Settings, Identity, Directory, Defaults } = statusData;
+  $("notice").textContent = "";
+  onboarding = firstVisit(statusData);
+  original = JSON.stringify(Settings);
+  initial = {
+    ...Settings,
+    Profile: Settings.Profile || { Name: "NAAN", ...Defaults },
+  };
+  draft = { ...initial, Profile: { ...initial.Profile } };
   $("npub").textContent = Identity;
   $("backup").textContent = Directory;
-  $("owner").value = s.Owner;
-  form.elements.policy.value = s.Policy;
-  policyView();
-  editing = !!s.Profile;
   setup.showModal();
-  step(editing ? 4 : 0);
+  show("overview");
 };
 $("close").onclick = () => setup.close();
-$("back").onclick = () =>
-  editing || page === 0 ? setup.close() : step(page - 1);
-setup.oncancel = (e) => {
-  if (saving) e.preventDefault();
+$("back").onclick = () => {
+  if (page !== "overview") return show("overview");
+  if (onboarding && !changed()) {
+    localStorage.setItem("setupSkipped", "1");
+    $("settings-label").textContent = "Settings";
+  }
+  setup.close();
 };
-form.onsubmit = async (e) => {
-  e.preventDefault();
+setup.oncancel = (event) => {
+  if (saving || page !== "overview") event.preventDefault();
+  if (!saving && page !== "overview") show("overview");
+};
+form.onsubmit = async (event) => {
+  event.preventDefault();
   if (saving) return;
-  const name = $("name").value.trim();
-  if (page === 0 && (!name || /nsec1/i.test(name)))
-    return issue("Choose a name without secret keys.");
-  if (
-    page === 1 &&
-    !$("identity").hidden &&
-    !/^npub1[a-z0-9]{58}$/.test($("owner").value.trim())
-  )
-    return issue("Enter a valid personal npub.");
-  if (page === 2 || page === 3) {
-    const key = page === 2 ? "Relays" : "Mirrors";
+  if (page === "label") {
+    const name = $("name").value.trim();
+    if (!name || /nsec1/i.test(name))
+      return issue("Choose a name without secret keys, or go back.");
+    draft.Profile.Name = name;
+  } else if (page === "access") {
+    const owner = $("identity").hidden ? "" : $("owner").value.trim();
+    if (!$("identity").hidden && !/^npub1[a-z0-9]{58}$/.test(owner))
+      return issue("Enter a valid personal npub.");
+    draft.Policy = policy();
+    draft.Owner = owner;
+  } else if (page !== "overview") {
+    const key = serverKey[page];
     if ($(key).querySelector(".entry input").value.trim())
       return issue("Add the address or clear the field to continue.");
-    if (!draft[key].length) return issue("Select at least one address.");
+    if (!selected.length) return issue("Select at least one address.");
+    draft.Profile[key] = selected;
   }
-  if (page < 4) return step(editing ? 4 : page + 1);
-  if (policy() !== "local" && !$("confirm").checked)
+  if (page !== "overview") return show("overview");
+  if (!changed()) return;
+  if (needsConfirmation() && !$("confirm").checked)
     return issue("Confirm public archiving before saving.");
-  if (initial !== JSON.stringify(statusData.Settings))
-    return issue(
-      "Settings changed elsewhere. Close setup and reopen it to see the latest settings.",
-    );
   saving = true;
   $("next").disabled = $("back").disabled = $("close").disabled = true;
   try {
-    await api("settings", {
-      Policy: policy(),
-      Owner: $("identity").hidden ? "" : $("owner").value.trim(),
-      Profile: { Name: name, ...draft },
-    });
+    const current = (await api("status")).Settings;
+    if (JSON.stringify(current) !== original)
+      return issue(
+        "Settings changed elsewhere. Close and reopen to see the latest settings.",
+      );
+    await api("settings", draft);
     setup.close();
     $("notice").textContent = "Settings saved.";
+    setTimeout(() => {
+      $("notice").textContent = "";
+    }, 4000);
     await refresh();
   } catch (err) {
     issue(err.message);

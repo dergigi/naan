@@ -88,129 +88,90 @@
     <dialog id="setup" aria-labelledby="heading">
       <form id="configure" novalidate>
         <div class="step-top">
-          <span id="progress"></span>
+          <h2 id="heading" tabindex="-1"></h2>
           <button
             type="button"
-            id="close"
             class="plain"
+            id="close"
             aria-label="Close without saving"
           >
             ×
           </button>
         </div>
-        <div id="steps"></div>
         <div id="sheet">
-          <h2 id="heading" tabindex="-1"></h2>
-          <div class="step" data-title="Name your node">
-            <p>
-              Give this installation a name you’ll recognize on the dashboard
-              and in your terminal.
-            </p>
-            <label for="name">Node name</label>
+          <section id="overview">
+            <p id="effect"></p>
+            <div id="review"></div>
+            <label id="confirm-label" class="warning" hidden>
+              <input type="checkbox" id="confirm" />I understand that accepted
+              requests from the last 24 hours and future requests publish the
+              URL, page and receipt.
+            </label>
+          </section>
+          <section id="label" data-title="Node name" hidden>
+            <p>Only you see this name. Your signing key stays the same.</p>
             <input
               id="name"
-              required
+              aria-label="Node name"
               maxlength="48"
               autocomplete="off"
               placeholder="My archive"
             />
-            <div class="keybox">
-              <strong>Node public key</strong>
-              <code id="npub"></code>
-              <p>
-                This key identifies the node when it signs receipts. Renaming it
-                here keeps the same key and doesn’t publish a profile.
-              </p>
-            </div>
             <details>
-              <summary>How do I keep this identity?</summary>
+              <summary>Identity and backup</summary>
+              <p>Node public key<code id="npub"></code></p>
               <p>
-                Back up the node directory privately while the daemon is
-                stopped. It includes your signing key, settings and archives.
-                Never share the node.key file.
+                Stop the node before backing up this folder. It contains your
+                private signing key. Keep it secret.
               </p>
               <code id="backup"></code>
             </details>
-          </div>
-          <div class="step" data-title="Who can request a capture?" hidden>
-            <p>
-              Local requests from this dashboard and the CLI always stay on this
-              computer.
-            </p>
-            <fieldset>
-              <legend>Requests from Nostr</legend>
+          </section>
+          <section id="access" data-title="Nostr requests" hidden>
+            <fieldset aria-label="Who can request public captures?">
               <label
-                ><input type="radio" name="policy" value="local" /><span
-                  >Local only<small
-                    >Don’t listen for public requests or upload files.</small
-                  ></span
-                ></label
+                ><input type="radio" name="policy" value="local" />Local
+                only</label
               >
               <label
-                ><input type="radio" name="policy" value="self" /><span
-                  >Only me<small
-                    >Accept 📚 reactions signed by my personal account.</small
-                  ></span
-                ></label
+                ><input type="radio" name="policy" value="self" />Only me</label
               >
               <label
-                ><input type="radio" name="policy" value="follows" /><span
-                  >Me and people I follow<small
-                    >Use the follow list from my personal account.</small
-                  ></span
-                ></label
+                ><input type="radio" name="policy" value="follows" />Me and
+                people I follow</label
               >
               <label
-                ><input type="radio" name="policy" value="everyone" /><span
-                  >Everyone<small
-                    >Anyone can ask this computer to fetch and publish
-                    websites.</small
-                  ></span
-                ></label
+                ><input
+                  type="radio"
+                  name="policy"
+                  value="everyone"
+                />Everyone</label
               >
             </fieldset>
-            <div id="identity">
-              <label for="owner">Your personal Nostr public key</label>
+            <div id="identity" hidden>
+              <label for="owner">Your personal public key</label>
               <input
                 id="owner"
                 placeholder="npub1…"
                 autocomplete="off"
                 spellcheck="false"
               />
-              <p>Enter your own npub, never a secret key.</p>
             </div>
-            <p id="public-warning" class="warning">
-              Accepted reactions publish the URL, a copy of the page and a
-              signed receipt. This includes requests from the last 24 hours.
-            </p>
-          </div>
-          <div class="step" data-title="Choose Nostr relays" hidden>
-            <p>
-              Relays carry 📚 requests and the signed receipts that help viewers
-              find your archives. Pick more than one for redundancy.
-            </p>
+            <p id="policy-note"></p>
+          </section>
+          <section id="relay" data-title="Nostr relays" hidden>
+            <p>Relays carry requests and signed receipts.</p>
             <div id="Relays"></div>
-          </div>
-          <div class="step" data-title="Choose Blossom servers" hidden>
-            <p>
-              These servers receive copies of public captures. Each successful
-              upload gives readers another mirror.
-            </p>
+          </section>
+          <section id="blossom" data-title="Blossom servers" hidden>
+            <p>Each server stores a copy of public captures.</p>
             <div id="Mirrors"></div>
-          </div>
-          <div class="step" data-title="Review your setup" hidden>
-            <p id="effect"></p>
-            <dl id="review"></dl>
-            <label id="confirm-label" class="warning"
-              ><input type="checkbox" id="confirm" />I understand that accepted
-              Nostr requests publish public copies and receipts.</label
-            >
-          </div>
+          </section>
           <p id="setup-error" role="alert"></p>
         </div>
         <div class="bottom">
-          <button id="back" class="plain" type="button">Back</button>
-          <button id="next" type="submit">Continue</button>
+          <button id="back" class="plain" type="button">Skip for now</button>
+          <button id="next" type="submit">Save changes</button>
         </div>
       </form>
     </dialog>

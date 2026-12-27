@@ -25,8 +25,10 @@ try {
   });
   p.setDefaultTimeout(4000);
   let writes = 0;
+  let lastWrite;
   await p.route("**/api/settings", (route) => {
     writes++;
+    lastWrite = route.request().postDataJSON();
     if (route.request().postDataJSON().Policy !== "local") return route.abort();
     return route.continue();
   });
@@ -50,21 +52,48 @@ try {
   await p.waitForSelector("#customize");
   assert.equal(await p.innerText("#error"), "");
   assert.match(await p.innerText("#jobs"), /first capture/);
+  const open = (name) =>
+    p.locator("#review button").filter({ hasText: name }).click();
   await check("start");
   await click("#customize");
-  await check("name");
+  await check("setup");
+  await open("Node name");
   await p.fill("#name", "Temporary name");
-  await click("#close");
+  await click("#back");
+  assert.doesNotMatch(await p.innerText("#review"), /Temporary/);
+  await open("Nostr requests");
+  await p.check("[value=everyone]");
+  await click("#back");
+  assert.match(await p.innerText("#review"), /Local only/);
+  await open("Nostr relays");
+  await p.locator("#Relays input[type=checkbox]").first().uncheck();
+  await click("#back");
+  assert.equal(await p.innerText("#back"), "Skip for now");
+  await click("#back");
+  await p.reload();
+  await p.waitForSelector("#customize");
+  assert.equal(await p.innerText("#settings-label"), "Settings");
+  assert.equal(writes, 0);
   await click("#customize");
-  assert.equal(await p.inputValue("#name"), "My archive");
+  await open("Node name");
+  await check("name");
   await p.fill("#name", "My bookshelf");
   await next();
+  await open("Nostr requests");
   await check("access");
   await p.check("[value=self]");
   await next();
   assert.match(await p.innerText("#setup-error"), /npub/);
-  await p.check("[value=local]");
+  await click("#back");
   await next();
+  await p.waitForSelector("#notice:not(:empty)");
+  assert.equal(writes, 1);
+  assert.equal(lastWrite.Profile.Name, "My bookshelf");
+  assert.equal(lastWrite.Policy, "local");
+  const original = lastWrite.Profile;
+  await p.reload();
+  await click("#customize");
+  await open("Nostr relays");
   await p.fill("#Relays input[type=url]", "ws://relay.example.org");
   await click("#Relays .entry button");
   assert.match(await p.innerText("#setup-error"), /wss/);
@@ -72,6 +101,7 @@ try {
   await click("#Relays .entry button");
   await check("relays");
   await next();
+  await open("Blossom servers");
   for (const item of await p.locator("#Mirrors input[type=checkbox]").all())
     await item.uncheck();
   await next();
@@ -81,28 +111,79 @@ try {
   await check("blossom");
   await next();
   await check("local");
-  assert.equal(writes, 0);
+  assert.equal(writes, 1);
   await next();
-  await p.getByText("My bookshelf", { exact: true }).first().waitFor();
+  await p.waitForSelector("#notice:not(:empty)");
+  assert.deepEqual(lastWrite.Profile.Relays, [
+    ...original.Relays,
+    "wss://relay.example.org/feed",
+  ]);
+  assert.deepEqual(lastWrite.Profile.Mirrors, ["https://blossom.example.org"]);
   await p.reload();
   await click("#customize");
-  assert.match(await p.innerText("#review"), /relay.example.org\/feed/);
-  assert.match(await p.innerText("#review"), /blossom.example.org/);
-  await click('[aria-label="Edit Access"]');
+  await open("Nostr relays");
+  assert.match(await p.innerText("#Relays"), /relay.example.org\/feed/);
+  await click("#back");
+  await open("Nostr requests");
   await p.check("[value=everyone]");
   await next();
   await p.setViewportSize({ width: 320, height: 620 });
   await check("public");
   await next();
   assert.match(await p.innerText("#setup-error"), /Confirm/);
-  assert.equal(writes, 1);
+  assert.equal(writes, 2);
   await click("#close");
   await p.setViewportSize({ width: 980, height: 850 });
   await click("#customize");
   await check("edit");
   assert.match(await p.innerText("#review"), /Local only/);
+  await click("#close");
+  // Exercise an already active node with a read-only status fixture.
+  await p.route("**/api/status", async (route) => {
+    const s = await (await route.fetch()).json();
+    s.Settings = { Policy: "self", Owner: s.Identity, Profile: null };
+    s.Reachable = 3;
+    s.Saved = 4;
+    s.Jobs = [
+      "Nostr Resources",
+      "Run a relay on OpenBSD",
+      "How the web remembers",
+      "The last copy",
+    ].map((Title, i) => ({
+      Title,
+      URL: "https://example.org/" + i,
+      Path: "/fixture",
+      State: i ? "published" : "saved",
+    }));
+    await route.fulfill({ json: s });
+  });
+  await p.setViewportSize({ width: 448, height: 880 });
+  await p.reload();
+  await p.waitForSelector("article");
+  await check("pixel");
+  assert.equal(await p.locator("article:visible").count(), 3);
+  await click("#more");
+  assert.equal(await p.locator("article:visible").count(), 4);
+  await click("#customize");
+  await check("self");
+  await open("Nostr requests");
+  assert(await p.isChecked("[value=self]"));
+  await p.check("[value=local]");
+  await click("#back");
+  assert.match(await p.innerText("#review"), /Only me/);
+  await open("Node name");
+  await p.fill("#name", "My laptop");
+  await next();
+  assert(await p.isHidden("#confirm-label"));
+  await open("Blossom servers");
+  await p.locator("#Mirrors input[type=checkbox]").first().uncheck();
+  await next();
+  assert(await p.isVisible("#confirm-label"));
+  await next();
+  assert.match(await p.innerText("#setup-error"), /Confirm/);
+  assert.equal(writes, 2);
   console.log(
-    "New node, cancel, validation, local save, reload, edit and public confirmation passed.",
+    "Skip, cancel, edit, save, reload, public confirmation and activity passed.",
   );
 } finally {
   if (browser) await browser.close();
