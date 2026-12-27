@@ -83,6 +83,16 @@ if [[ "$URL" =~ (youtube\.com|youtu\.be|vimeo\.com|twitter\.com/.*/video|x\.com/
   IS_VIDEO=true
 fi
 
+# Only scheduled requests resume. Checkpoint before each irreversible step.
+JOB=${NAAN_JOB:-}
+if [[ -n "$JOB" && -f "$JOB/capture" ]]; then
+  ARCHIVED_FILE=$(jq -er .file "$JOB/capture")
+  ARCHIVE_DIR=$(dirname "$ARCHIVED_FILE")
+  TIMESTAMP=$(jq -er .time "$JOB/capture")
+  TITLE=$(jq -r .title "$JOB/capture")
+  FORMAT=$(jq -r .format "$JOB/capture")
+  META_FILE=$(jq -r .meta "$JOB/capture")
+else
 mkdir -p "$ARCHIVE_DIR"
 ARCHIVE_DIR=$(mktemp -d "$ARCHIVE_DIR/capture.XXXXXXXX")
 TIMESTAMP=$(date +%s)
@@ -136,13 +146,14 @@ else
   fi
 
   TITLE=$(grep -Eio '<title[^>]*>[^<]+' "$ARCHIVED_FILE" | sed -n '1s/^[^>]*>//p' || true)
-  if [[ "$TITLE" == "Just a moment..." || "$TITLE" == "Attention Required! | Cloudflare" ]]; then
+  if [[ "$TITLE" == "Just a moment..." || "$TITLE" == "Attention Required! | Cloudflare" || "$TITLE" == "Access denied | "* ]]; then
     echo "Capture stopped at a challenge page. File retained locally." >&2
     exit 1
   fi
   FORMAT="html"
 fi
 
+fi
 if [ ! -f "$ARCHIVED_FILE" ] || [ ! -s "$ARCHIVED_FILE" ]; then
   echo "ERROR: Archive failed — no output file" >&2
   exit 1
@@ -167,12 +178,32 @@ if [ "$DRY_RUN" = true ]; then
 fi
 
 # Upload to Blossom servers
+if [[ -n "$JOB" ]]; then
+  if [[ -f "$JOB/capture" ]]; then
+    jq -e --arg x "$SHA256" '.hash==$x' "$JOB/capture" >/dev/null || { echo "Stored capture changed" >&2; exit 1; }
+  else
+    jq -n --arg file "$ARCHIVED_FILE" --arg time "$TIMESTAMP" --arg title "$TITLE" \
+      --arg format "$FORMAT" --arg meta "${META_FILE:-}" --arg hash "$SHA256" \
+      '{file:$file,time:$time,title:$title,format:$format,meta:$meta,hash:$hash}' > "$JOB/capture.tmp"
+    mv "$JOB/capture.tmp" "$JOB/capture"
+  fi
+fi
 NSEC=$(cat "$NSEC_FILE")
 BLOSSOM_URLS=()
 
 echo "[2/3] Uploading to Blossom..."
 for SERVER in "${BLOSSOM_SERVERS[@]}"; do
+  mirror="$JOB/${SERVER#https://}"
+  if [[ -n "$JOB" && -s "$mirror" ]]; then
+    BLOSSOM_URLS+=("$(cat "$mirror")")
+    continue
+  fi
+  if [[ -n "$JOB" && -s "$JOB/signed" ]]; then continue; fi
   if BLOB_URL=$(NSEC_FILE="$NSEC_FILE" bash "$SCRIPT_DIR/blossom-upload.sh" "$ARCHIVED_FILE" "$SERVER" | jq -er '.url'); then
+    if [[ -n "$JOB" ]]; then
+      printf '%s\n' "$BLOB_URL" > "$mirror.tmp"
+      mv "$mirror.tmp" "$mirror"
+    fi
     echo "  ✓ $SERVER → $BLOB_URL"
     BLOSSOM_URLS+=("$BLOB_URL")
   else
@@ -226,6 +257,7 @@ for BURL in "${BLOSSOM_URLS[@]}"; do
   TAG_ARGS+=(-t "url=$BURL")
 done
 TAG_ARGS+=(-t "r=$URL")
+if [[ -n "${NAAN_REQUEST_ID:-}" ]]; then TAG_ARGS+=(-t "e=$NAAN_REQUEST_ID"); fi
 TAG_ARGS+=(-t "x=$SHA256")
 TAG_ARGS+=(-t "m=$MIMETYPE")
 TAG_ARGS+=(-t "format=$FORMAT")
@@ -244,9 +276,35 @@ fi
 
 # nak event publishes to relays given as positional args
 [ -n "$NSEC" ] || exit 1
-SIGNED=$(NOSTR_SECRET_KEY="$NSEC" nak event -k 4554 "${TAG_ARGS[@]}" --ts "$TIMESTAMP" -c "" </dev/null)
+if [[ -n "$JOB" && -s "$JOB/signed" ]]; then
+  SIGNED=$(cat "$JOB/signed")
+else
+  SIGNED=$(NOSTR_SECRET_KEY="$NSEC" nak event -k 4554 "${TAG_ARGS[@]}" --ts "$TIMESTAMP" -c "" </dev/null)
+  if [[ -n "$JOB" ]]; then
+    printf '%s\n' "$SIGNED" > "$JOB/signed.tmp"
+    mv "$JOB/signed.tmp" "$JOB/signed"
+  fi
+fi
+nak verify <<< "$SIGNED"
 EVENT_ID=$(jq -er '.id | select(test("^[a-f0-9]{64}$"))' <<< "$SIGNED")
-nak event "${RELAYS[@]}" <<< "$SIGNED"
+# A publisher exit code cannot tell us whether a viewer can retrieve the receipt.
+read_back() {
+  local relay found
+  for relay in wss://relay.primal.net wss://relay.nostr.net wss://relay.damus.io wss://nostr.wine; do
+    if found=$(timeout 8 nak req -i "$EVENT_ID" --limit 1 "$relay" </dev/null 2>/dev/null) &&
+       jq -es --arg id "$EVENT_ID" 'length==1 and .[0].id==$id' <<< "$found" >/dev/null &&
+       nak verify <<< "$found" >/dev/null 2>&1; then
+      echo "Verified receipt $EVENT_ID on $relay"
+      return 0
+    fi
+  done
+  return 1
+}
+timeout 60 nak event "${RELAYS[@]}" <<< "$SIGNED" || echo "Checking for partial relay acceptance" >&2
+if ! read_back; then
+  echo "Receipt $EVENT_ID not retrievable from viewer relays" >&2
+  exit 1
+fi
 
 # Build and publish kind 30041 (parametrized replaceable archive announcement)
 echo ""

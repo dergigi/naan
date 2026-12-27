@@ -11,8 +11,14 @@ cp scripts/reject-consent.js scripts/{archive-url,blossom-upload,ots-stamp}.sh "
 sed -i.bak '/^export PATH=/d' "$BOX"/*.sh
 cat > "$BOX/nak" <<'SH'
 #!/usr/bin/env bash
+if [[ $1 == verify ]]; then exec "$REAL_NAK" "$@"; fi
+if [[ $1 == req ]]; then
+  [[ $2 == -i && -f "$BOX/events" && -z "${HIDE:-}" ]] || exit 1
+  jq -sc --arg id "$3" 'map(select(.id==$id))|first // empty' "$BOX/events"
+  exit
+fi
 if [[ $2 == wss:* ]]; then
-  read -r event
+  IFS= read -r event
   if [[ $(jq -r .kind <<< "$event") == "${REJECT:-none}" ]]; then exit 123; fi
   echo "$event" >> "$BOX/events"
 elif [[ $2 == --kind || $2 == -k ]]; then
@@ -24,6 +30,7 @@ SH
 cat > "$BOX/curl" <<'SH'
 #!/usr/bin/env bash
 set -eu
+echo put >> "$BOX/puts"
 read -r header
 echo "${header##* }" | openssl base64 -d -A | jq -e '.kind==24242' >/dev/null
 case "$*" in
@@ -54,3 +61,13 @@ REJECT=30041 bash "$BOX/archive-url.sh" https://fixture.invalid > "$BOX/log"
 grep -q '^30041: *failed' "$BOX/log"
 grep -q '^OTS: *pending' "$BOX/log"
 if REJECT=4554 bash "$BOX/archive-url.sh" https://fixture.invalid > "$BOX/log"; then exit 1; fi
+# A false positive publish exit must fail. Retry the exact signature without new PUTs.
+export NAAN_JOB="$BOX/job" NAAN_REQUEST_ID=$(openssl rand -hex 32)
+mkdir "$NAAN_JOB"
+if HIDE=1 bash "$BOX/archive-url.sh" https://retry.invalid > "$BOX/log"; then exit 1; fi
+puts=$(wc -l < "$BOX/puts")
+before=$(tail -1 "$BOX/events" | jq -r .id)
+bash "$BOX/archive-url.sh" https://retry.invalid > "$BOX/log"
+test "$puts" = "$(wc -l < "$BOX/puts")"
+grep -F "Verified receipt $before" "$BOX/log"
+jq -e --arg id "$NAAN_REQUEST_ID" 'any(.tags[]; .==["e",$id])' "$NAAN_JOB/signed"
