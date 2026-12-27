@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-27
+
+### Added
+
+- Unnamed nodes get a random local name such as **Sneaky Flatbread 217**. The name survives restarts and shows up in the dashboard and `naan status`. Existing names stay unchanged.
+- Roll another name with the dice button in **Node name**. Skip or cancel to keep your current name.
+
 ## [0.22.0] - 2026-12-27
 
 ### Changed

@@ -8,12 +8,12 @@ Save web pages as single HTML files. Keep them on your computer or publish signe
 
 ### Install on Omarchy or another x86-64 Linux desktop
 
-The [Linux release](https://github.com/dergigi/naan/releases/tag/v0.22.0) includes the `naand` daemon, the `naan` CLI and a local dashboard. Use your normal user account. No sudo, Go, Node.js, OpenClaw, browser extension or Nostr account is needed.
+The [Linux release](https://github.com/dergigi/naan/releases/tag/v0.23.0) includes the `naand` daemon, the `naan` CLI and a local dashboard. Use your normal user account. No sudo, Go, Node.js, OpenClaw, browser extension or Nostr account is needed.
 
 ```bash
-mkdir -p ~/Downloads/naan-0.22.0
-cd ~/Downloads/naan-0.22.0
-release=https://github.com/dergigi/naan/releases/download/v0.22.0
+mkdir -p ~/Downloads/naan-0.23.0
+cd ~/Downloads/naan-0.23.0
+release=https://github.com/dergigi/naan/releases/download/v0.23.0
 curl -fLO "$release/naan-linux-amd64.tar.gz" &&
 curl -fLO "$release/SHA256SUMS" &&
 sha256sum -c SHA256SUMS &&
@@ -42,7 +42,9 @@ The dashboard command prints a private link to the embedded interface at `127.0.
 
 Paste a URL and choose **Save** to archive locally. Expand a recent capture to see its URL or use the download icon for the HTML file. **Node details** shows relay health, the archive folder and your node’s public key.
 
-Choose **Set up node** to change any setting. **Skip for now** leaves your node untouched and changes the button to **Settings** in this browser. You can rename your node or choose whose requests it accepts independently. The name appears in the dashboard and `naan status`. Changing it keeps the same signing key and doesn’t publish a Nostr profile.
+Choose **Set up node** to change any setting. **Skip for now** leaves your node untouched and changes the button to **Settings** in this browser. You can rename your node or choose whose requests it accepts independently.
+
+An unnamed node gets a random local name like **Wobbly Naan 404** on first start. The dashboard and `naan status` show the same name across restarts. Choose **Node name** and tap the die to roll another, or type your own. Nothing changes until you save. Renaming keeps the same signing key and doesn’t publish a Nostr profile.
 
 Choose one to eight Nostr relays and one to eight Blossom servers. Use public `wss://` relay URLs and `https://` Blossom origins with public IPv4 connectivity. Different operators give you better coverage if one goes offline. Keep some relays in common with the people who send requests and look up your receipts.
 
