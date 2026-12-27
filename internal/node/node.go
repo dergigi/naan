@@ -12,6 +12,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -22,13 +23,17 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-type Settings struct{ Policy, Owner string }
+type Settings struct {
+	Policy, Owner string
+	Profile       *Profile
+}
 type Job struct {
 	ID, URL, State, Path, Title, Receipt, Error string
 	Public                                      bool
 	Attempts                                    int
 }
 type Status struct {
+	Defaults                          Network
 	Identity, Directory, Message      string
 	Settings                          Settings
 	Relays, Reachable, Pending, Saved int
@@ -125,6 +130,7 @@ func Open(dir string, net Network) (*Node, error) {
 	db.SetMaxOpenConns(1)
 	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY,policy TEXT,owner TEXT);
  INSERT OR IGNORE INTO settings VALUES (1,'local','');
+ CREATE TABLE IF NOT EXISTS profile(id INTEGER PRIMARY KEY,data TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS jobs(
  id TEXT PRIMARY KEY,url TEXT NOT NULL,request TEXT NOT NULL,public INTEGER NOT NULL,
  state TEXT DEFAULT 'queued',attempts INTEGER DEFAULT 0,due INTEGER DEFAULT 0,
@@ -144,7 +150,11 @@ func (n *Node) notify() {
 	}
 }
 func (n *Node) settings() (s Settings, err error) {
-	err = n.db.QueryRow("SELECT policy,owner FROM settings WHERE id=1").Scan(&s.Policy, &s.Owner)
+	var data string
+	err = n.db.QueryRow("SELECT policy,owner,COALESCE(data,'') FROM settings LEFT JOIN profile USING(id) WHERE id=1").Scan(&s.Policy, &s.Owner, &data)
+	if err == nil && data != "" {
+		err = json.Unmarshal([]byte(data), &s.Profile)
+	}
 	return
 }
 func (n *Node) Configure(s Settings) error {
@@ -159,9 +169,29 @@ func (n *Node) Configure(s Settings) error {
 	default:
 		return errors.New("unknown policy")
 	}
-	_, err := n.db.Exec("UPDATE settings SET policy=?,owner=? WHERE id=1", s.Policy, s.Owner)
+	tx, err := n.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	// CLI policy-only changes must leave the saved name and network intact.
+	if s.Profile != nil {
+		data, err := s.Profile.encode()
+		if err != nil {
+			return err
+		}
+		if _, err = tx.Exec("INSERT OR REPLACE INTO profile(id,data) VALUES(1,?)", data); err != nil {
+			return err
+		}
+	}
+	if _, err = tx.Exec("UPDATE settings SET policy=?,owner=? WHERE id=1", s.Policy, s.Owner); err != nil {
+		return err
+	}
+	if err = tx.Commit(); err != nil {
+		return err
+	}
 	n.notify()
-	return err
+	return nil
 }
 
 const columns = "id,url,state,path,title,receipt,error,public,attempts"
@@ -182,8 +212,9 @@ func (n *Node) Status() (s Status, err error) {
 	n.mu.Unlock()
 	s.Directory = n.dir
 	s.Identity = nip19.EncodeNpub(n.key.Public())
-	s.Relays = len(n.net.Relays)
+	s.Defaults = n.net
 	s.Settings, err = n.settings()
+	s.Relays = len(n.network(s.Settings).Relays)
 	if err != nil {
 		return
 	}
@@ -247,7 +278,7 @@ func (n *Node) poll(ctx context.Context, s Settings) (map[nostr.PubKey]bool, int
 		}
 		allowed[owner] = true
 		if s.Policy == "follows" {
-			lists, _ := n.net.query(ctx, nostr.Filter{Authors: []nostr.PubKey{owner}, Kinds: []nostr.Kind{3}, Limit: 1}, nil)
+			lists, _ := n.network(s).query(ctx, nostr.Filter{Authors: []nostr.PubKey{owner}, Kinds: []nostr.Kind{3}, Limit: 1}, nil)
 			var latest nostr.Event
 			for _, e := range lists {
 				if e.CreatedAt > latest.CreatedAt {
@@ -271,7 +302,7 @@ func (n *Node) poll(ctx context.Context, s Settings) (map[nostr.PubKey]bool, int
 			}
 		}
 	}
-	events, count := n.net.query(ctx, f, nil)
+	events, count := n.network(s).query(ctx, f, nil)
 	if count == 0 {
 		return nil, 0, errors.New("no relay answered")
 	}
@@ -294,7 +325,7 @@ func (n *Node) Run(ctx context.Context) {
 			log.Print(err)
 			return
 		}
-		due := time.Now().After(next) || s != previous
+		due := time.Now().After(next) || !reflect.DeepEqual(s, previous)
 		previous = s
 		if due {
 			next = time.Now().Add(time.Minute)
@@ -355,7 +386,7 @@ func (n *Node) step(ctx context.Context, pub bool, s Settings, allowed map[nostr
 	}
 	if pub {
 		current, err := n.settings()
-		if err != nil || current != s {
+		if err != nil || !reflect.DeepEqual(current, s) {
 			return false
 		}
 		if e.CreatedAt < nostr.Now()-86400 || (s.Policy != "everyone" && !allowed[e.PubKey]) {
@@ -363,7 +394,7 @@ func (n *Node) step(ctx context.Context, pub bool, s Settings, allowed map[nostr
 			return err == nil
 		}
 	}
-	receipt, err := n.process(ctx, j, e)
+	receipt, err := n.process(ctx, j, e, n.network(s))
 	if ctx.Err() != nil {
 		return false
 	}
@@ -388,9 +419,9 @@ func (n *Node) step(ctx context.Context, pub bool, s Settings, allowed map[nostr
 }
 
 func digest(data []byte) string { return fmt.Sprintf("%x", sha256.Sum256(data)) }
-func (n *Node) process(ctx context.Context, j Job, e nostr.Event) (string, error) {
+func (n *Node) process(ctx context.Context, j Job, e nostr.Event, network Network) (string, error) {
 	if j.Public {
-		id, err := n.net.existing(ctx, j.URL)
+		id, err := network.existing(ctx, j.URL)
 		if err != nil || id != "" {
 			return id, err
 		}
@@ -438,7 +469,8 @@ func (n *Node) process(ctx context.Context, j Job, e nostr.Event) (string, error
 			return "", err
 		}
 		tags := nostr.Tags{{"r", j.URL}, {"x", hash}, {"e", j.ID}, {"p", e.PubKey.Hex(), "", "requester"}, {"m", "text/html"}, {"format", "html"}, {"size", strconv.Itoa(len(data))}, {"title", j.Title}, {"tool", "naan"}}
-		for _, addr := range n.net.Mirrors {
+		accepted := 0
+		for _, addr := range network.Mirrors {
 			if urls[addr] == "" {
 				u, err := upload(ctx, n.key, addr, hash, data)
 				if err != nil {
@@ -451,9 +483,10 @@ func (n *Node) process(ctx context.Context, j Job, e nostr.Event) (string, error
 					return "", err
 				}
 			}
+			accepted++
 			tags = append(tags, nostr.Tag{"url", urls[addr]})
 		}
-		if len(urls) == 0 {
+		if accepted == 0 {
 			return "", errors.New("no mirror accepted the archive")
 		}
 		receipt = nostr.Event{CreatedAt: nostr.Now(), Kind: 4554, Tags: tags}
@@ -464,5 +497,5 @@ func (n *Node) process(ctx context.Context, j Job, e nostr.Event) (string, error
 			return "", err
 		}
 	}
-	return receipt.ID.Hex(), n.net.publish(ctx, receipt)
+	return receipt.ID.Hex(), network.publish(ctx, receipt)
 }

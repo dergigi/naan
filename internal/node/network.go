@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"fiatjaf.com/nostr"
@@ -73,9 +74,21 @@ type reply struct {
 	ok     bool
 }
 
+// Only configured secure endpoints use the public-address dialer.
+// Plain ws/http endpoints are injected by the loopback fixtures only.
+var serviceTransport = &http.Transport{DialContext: dial, IdleConnTimeout: 30 * time.Second, MaxResponseHeaderBytes: 1 << 18}
+
+func serviceClient(raw string) *http.Client {
+	hc := &http.Client{Timeout: 45 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	if strings.HasPrefix(raw, "wss://") || strings.HasPrefix(raw, "https://") {
+		hc.Transport = serviceTransport
+	}
+	return hc
+}
+
 // One bounded NIP-01 exchange per relay. Require EOSE for a negative lookup.
 func exchange(ctx context.Context, addr string, f nostr.Filter, publish *nostr.Event) (out reply) {
-	c, _, err := websocket.Dial(ctx, addr, nil)
+	c, _, err := websocket.Dial(ctx, addr, &websocket.DialOptions{HTTPClient: serviceClient(addr)})
 	if err != nil {
 		return
 	}
@@ -193,7 +206,7 @@ func upload(ctx context.Context, sk nostr.SecretKey, server, hash string, data [
 	req.Header.Set("Authorization", "Nostr "+base64.StdEncoding.EncodeToString([]byte(auth.String())))
 	req.Header.Set("X-SHA-256", hash)
 	req.Header.Set("Content-Type", "text/html")
-	hc := http.Client{Timeout: 45 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	hc := serviceClient(server)
 	res, err := hc.Do(req)
 	if err != nil {
 		return "", err

@@ -111,7 +111,7 @@ func TestWebRequest(t *testing.T) {
 	defer server.Close()
 	net := Network{[]string{"ws" + server.URL[4:]}, []string{server.URL}}
 	n := testNode(t, dir, net)
-	s := Settings{"self", nip19.EncodeNpub(sk.Public())}
+	s := Settings{Policy: "self", Owner: nip19.EncodeNpub(sk.Public())}
 	if err = n.Configure(s); err != nil {
 		t.Fatal(err)
 	}
