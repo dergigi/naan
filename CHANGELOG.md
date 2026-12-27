@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-27
+
+### Added
+
+- Choose a request account by NIP-05 address or root domain in the dashboard or CLI. The dashboard previews the public key before saving. Later changes to the domain do not change the stored npub.
+- Finish setup with an optional local HTML capture. Start with the NAAN GitHub page, enter another URL or skip it. Download the file when it’s ready.
+
 ## [0.24.0] - 2026-12-27
 
 ### Added

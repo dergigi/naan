@@ -8,12 +8,12 @@ Save web pages as single HTML files. Keep them on your computer or publish signe
 
 ### Install on Omarchy or another x86-64 Linux desktop
 
-The [Linux release](https://github.com/dergigi/naan/releases/tag/v0.24.0) includes the `naand` daemon, the `naan` CLI and a local dashboard. Use your normal user account. No sudo, Go, Node.js, OpenClaw, browser extension or Nostr account is needed.
+The [Linux release](https://github.com/dergigi/naan/releases/tag/v0.25.0) includes the `naand` daemon, the `naan` CLI and a local dashboard. Use your normal user account. No sudo, Go, Node.js, OpenClaw, browser extension or Nostr account is needed.
 
 ```bash
-mkdir -p ~/Downloads/naan-0.24.0
-cd ~/Downloads/naan-0.24.0
-release=https://github.com/dergigi/naan/releases/download/v0.24.0
+mkdir -p ~/Downloads/naan-0.25.0
+cd ~/Downloads/naan-0.25.0
+release=https://github.com/dergigi/naan/releases/download/v0.25.0
 curl -fLO "$release/naan-linux-amd64.tar.gz" &&
 curl -fLO "$release/SHA256SUMS" &&
 sha256sum -c SHA256SUMS &&
@@ -44,9 +44,12 @@ Paste a URL and choose **Save** to archive locally. Expand a recent capture to s
 
 Choose **Set up node** to start the wizard. **Skip for now** leaves the node untouched. You can return through **Settings → Run setup again**, or edit individual settings directly.
 
-1. Choose who the node archives for. **Local only** ignores Nostr requests. **Only me** accepts your 📚 reactions. **Me and people I follow** also checks your Nostr follow list. **Everyone** accepts requests from any account. Only the two account-based choices need your personal npub. The node uses its own key to sign receipts and uploads.
+1. Choose who the node archives for. **Local only** ignores Nostr requests. **Only me** accepts your 📚 reactions. **Me and people I follow** also checks your Nostr follow list. **Everyone** accepts requests from any account. For the two account-based choices, enter your personal npub or a NIP-05 address. The node uses its own key to sign receipts and uploads.
 2. Keep the node name with **Skip**, or enter a new one.
-3. Review the scope and name. For public archiving, you can adjust relays and Blossom servers here. Selecting a personal account leaves the server choices alone. Nothing is published by stepping through the wizard.
+3. Review the scope and name. For public archiving, you can adjust relays and Blossom servers here. Selecting a personal account leaves the server choices alone. Saving public settings can start processing requests immediately.
+4. Choose **Archive locally** to save [the NAAN repository](https://github.com/dergigi/naan) or replace the example URL. **Download HTML** appears when the file is ready. You can also skip this step. It never publishes a request or receipt.
+
+For [NIP-05](https://github.com/nostr-protocol/nips/blob/master/05.md), try `name@example.org` or a bare domain such as `dergigi.com` (equivalent to `_@dergigi.com`). **Look up** asks the domain for its public key. Check that key before choosing **Use this npub**. NAAN saves only the public key. Later DNS or directory changes won’t switch the account. To follow a changed key, look it up and save again.
 
 An unnamed node gets a random local name like **Wobbly Naan 404** on first start. The dashboard and `naan status` show the same name across restarts. Choose **Node name** and tap the die to roll another, or type your own. Nothing changes until you save. Renaming keeps the same signing key and doesn’t publish a Nostr profile.
 
@@ -56,7 +59,7 @@ Select a row, make a change and choose **Review**. Skip any other rows. **Save c
 
 ### Optional public archiving
 
-Select a policy in the dashboard or run `naan start self YOUR_NPUB` with your **personal public** npub. The daemon uses its own generated key to sign receipts. Choose **Me and people I follow** to include your Nostr follow list or **Everyone** to serve arbitrary requesters. Accepting public requests uses disk and bandwidth and exposes the node's IP address to requested sites. Use an isolated host for untrusted requests.
+Select a policy in the dashboard or run `naan start self OWNER` with your personal npub or NIP-05 address. The CLI resolves a NIP-05 address once and applies the policy immediately. Use the dashboard to review the key first. The daemon uses its own generated key to sign receipts. Choose **Me and people I follow** to include your Nostr follow list or **Everyone** to serve arbitrary requesters. Accepting public requests uses disk and bandwidth and exposes the node's IP address to requested sites. Use an isolated host for untrusted requests.
 
 The node checks public relays every minute for signed 📚 reactions from the last 24 hours. It checks for existing receipts before saving a new page. The queue survives restarts and allows three processing attempts per URL. Successful mirror uploads and signed receipts are reused after a failure. The daemon checks that a relay can return the signed receipt. `naan pause` stops new public work and keeps local capture available. An in-progress job may finish. The policy persists across restarts.
 
