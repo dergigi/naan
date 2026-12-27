@@ -264,8 +264,8 @@ try {
   assert(await row.locator(".open").isVisible());
   await row.locator(".avatar img").nth(1).waitFor();
   assert.deepEqual(await row.locator(".person bdi").allTextContents(), [
-    "NAAN",
-    "Gigi",
+    "@NAAN",
+    "@Gigi",
   ]);
   await row.getByRole("button", { name: "Copy Requester" }).click();
   assert.equal(

@@ -1260,24 +1260,24 @@ iframe {
 .person {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 5px;
   min-width: 0;
-  padding: 9px 0;
 }
 .avatar {
   display: grid;
   place-items: center;
-  flex: 0 0 34px;
-  height: 34px;
+  flex: 0 0 18px;
+  height: 18px;
   border-radius: 50%;
   overflow: hidden;
   color: var(--ink);
   background: #dce8f8;
+  font-size: 11px;
   font-weight: 650;
 }
 .avatar img {
-  width: 34px;
-  height: 34px;
+  width: 18px;
+  height: 18px;
   object-fit: cover;
 }
 .identity-text {
@@ -1293,13 +1293,11 @@ iframe {
 .identity-text bdi {
   font-weight: 650;
 }
-.identity-text small {
-  color: var(--muted);
-  font: 12px/1.4 ui-monospace, Menlo, monospace;
-}
-dl:not(.full) .resolved-key,
-.full .identity-text small {
+dl:not(.full) .resolved-key {
   display: none;
+}
+.full .person {
+  align-items: flex-start;
 }
 .full .identity-text bdi {
   white-space: normal;

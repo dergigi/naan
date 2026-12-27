@@ -97,18 +97,11 @@ function identifier(container, label, value, expand, profile) {
         image.src = picture;
       }
       const text = node(person, "span", "", "identity-text");
-      if (name) node(text, "bdi", name);
+      if (name) node(text, "bdi", name.startsWith("@") ? name : "@" + name);
       code.replaceWith(person);
       text.append(code);
-      if (name) {
-        const short = node(
-          text,
-          "small",
-          value.slice(0, 6) + "…" + value.slice(-4),
-        );
-        short.title = value;
-        code.className = "resolved-key";
-      }
+      person.title = value;
+      if (name) code.className = "resolved-key";
     });
   }
   const copy = node(field, "button", "", "copy");
