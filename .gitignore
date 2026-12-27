@@ -36,3 +36,6 @@ memory/
 .vercel
 naan/
 naan-site/
+
+/bin/
+/release/
