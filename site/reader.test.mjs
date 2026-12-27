@@ -5,6 +5,20 @@ import assert from "node:assert/strict";
 const nsite = process.env.NAAN_NSITE === "1";
 const route = (url) =>
   nsite ? new URL(url).hash.slice(1) : new URL(url).pathname;
+const profile = (key, name, created_at = 100) =>
+  finalizeEvent(
+    {
+      kind: 0,
+      created_at,
+      tags: [],
+      content: JSON.stringify({
+        display_name: name,
+        picture: "https://avatar.invalid/image",
+      }),
+    },
+    key,
+  );
+const requester = profile(generateSecretKey(), "Gigi");
 const key = generateSecretKey(),
   pages = {},
   events = [];
@@ -40,6 +54,7 @@ for (const [i, d] of [
         kind: 4554,
         tags: [
           ["title", "Example page"],
+          ["p", requester.pubkey, "", "requester"],
           ["url", url],
           ["url", alternate],
           ["r", "https://example.org/"],
@@ -94,8 +109,27 @@ try {
       },
     }),
   );
+  const publisher = profile(key, "NAAN");
+  await p.route("https://avatar.invalid/**", (r) =>
+    r.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"/>',
+    }),
+  );
   await p.routeWebSocket(/wss:.*/, (s) =>
-    s.onMessage(() => {
+    s.onMessage((raw) => {
+      const [, sub, filter] = JSON.parse(raw);
+      if (sub === "naan" && filter?.kinds?.includes(0)) {
+        for (const e of [
+          publisher,
+          requester,
+          profile(key, "Old", 10),
+          { ...profile(key, "Forged", 200), sig: "0".repeat(128) },
+        ])
+          s.send(JSON.stringify(["EVENT", sub, e]));
+        s.send(JSON.stringify(["EOSE", sub]));
+        return;
+      }
       for (const e of events) s.send(JSON.stringify(["EVENT", "archive", e]));
       s.send('["EOSE","archive"]');
     }),
@@ -228,6 +262,16 @@ try {
   const row = p.locator("article").first();
   await row.locator(".receipt-toggle").click();
   assert(await row.locator(".open").isVisible());
+  await row.locator(".avatar img").nth(1).waitFor();
+  assert.deepEqual(await row.locator(".person bdi").allTextContents(), [
+    "NAAN",
+    "Gigi",
+  ]);
+  await row.getByRole("button", { name: "Copy Requester" }).click();
+  assert.equal(
+    await p.evaluate(() => navigator.clipboard.readText()),
+    requester.pubkey,
+  );
   await row.locator(".expand").click();
   assert.equal(
     await row.locator("code").first().textContent(),
