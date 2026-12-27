@@ -12,7 +12,7 @@ The Internet Archive has saved an enormous amount of the web that would otherwis
 
 In October 2024, after an outage, the Wayback Machine [came back in read-only mode](https://www.tomshardware.com/tech-industry/internet-archive-is-back-up-in-a-provisional-read-only-state-since-cyberattack). You could look up old pages again, but Save Page Now was still unavailable. If a page was about to disappear that afternoon, you needed another way to save it.
 
-What worries us is how much of that responsibility falls on one organization. We’d like the person who cares enough to save a page to be able to take on some of that work. Maybe all they have is a laptop and enough disk space for the footnotes in one book. That’s useful.
+What worries us is how much of that responsibility falls on one organization. We’d like the person who cares enough to save a page to be able to take on some of that work. A writer with a laptop might only have room for the pages cited in one book. For the reader trying to follow a footnote ten years later, those are exactly the pages that matter.
 
 ## Start with a file you can keep
 
@@ -32,11 +32,15 @@ How do you find the file if all you remember is the URL? The node signs a **rece
 
 The signature tells you which key made the claim. The hash lets you check the file against it. Neither proves what the website showed every visitor that day. Two independent nodes can see different versions of the same page. We want to keep both.
 
-Anyone can [run a viewer locally](README.md#run-the-viewer-from-source) or [publish it as an nsite](README.md#host-a-viewer-as-an-nsite). The static viewer looks up receipts and fetches files directly from the browser. If our domain expires, a link to it will break. You can take the receipt ID from the broken link and put it after `#/archive/` on another nsite viewer. As long as that viewer can reach a relay with the receipt and a working mirror, you can read the page.
+Anyone can [run a viewer locally](README.md#run-the-viewer-from-source) or [publish it as an nsite](README.md#host-a-viewer-as-an-nsite). An nsite lets other people serve the viewer through their own gateways. The browser asks relays for receipts and downloads files from mirrors directly, so running a viewer doesn’t require access to our database or a copy of the whole archive.
+
+We prefer existing protocols for the same reason. Someone writing a different viewer can use ordinary Nostr clients and Blossom tools. They don’t need an API key from us.
+
+If our domain expires, a link to it will break. You can take the receipt ID from the broken link and put it after `#/archive/` on another nsite viewer. As long as that viewer can reach a relay with the receipt and a working mirror, you can read the page.
 
 ## Where we can still lose a page
 
-Three mirrors run by the same person on the same machine can disappear with a single unpaid bill. A hundred nodes using the same two servers share much of the same risk. Defaults matter because most people will keep them.
+Three mirrors run by the same person on the same machine can disappear with a single unpaid bill. A hundred nodes using the same two servers share much of the same risk. That’s a reason to choose servers run by different people, and to make those choices easy to change.
 
 There’s a quieter failure, too. The file can survive on somebody’s disk long after the last relay drops the receipt that connects it to the URL. Or every relay can have the receipt while the last copy of the file is gone. Preserving a public archive takes people willing to keep both, and enough overlap between their relays for readers to find them.
 

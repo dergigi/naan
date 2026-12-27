@@ -8,12 +8,12 @@ Save web pages as single HTML files. Keep them on your computer or publish signe
 
 ### Install on Omarchy or another x86-64 Linux desktop
 
-The [Linux release](https://github.com/dergigi/naan/releases/tag/v0.20.0) includes the `naand` daemon, the `naan` CLI and a local dashboard. Use your normal user account. No sudo, Go, Node.js, OpenClaw, browser extension or Nostr account is needed.
+The [Linux release](https://github.com/dergigi/naan/releases/tag/v0.21.0) includes the `naand` daemon, the `naan` CLI and a local dashboard. Use your normal user account. No sudo, Go, Node.js, OpenClaw, browser extension or Nostr account is needed.
 
 ```bash
-mkdir -p ~/Downloads/naan-0.20.0
-cd ~/Downloads/naan-0.20.0
-release=https://github.com/dergigi/naan/releases/download/v0.20.0
+mkdir -p ~/Downloads/naan-0.21.0
+cd ~/Downloads/naan-0.21.0
+release=https://github.com/dergigi/naan/releases/download/v0.21.0
 curl -fLO "$release/naan-linux-amd64.tar.gz" &&
 curl -fLO "$release/SHA256SUMS" &&
 sha256sum -c SHA256SUMS &&
@@ -38,13 +38,21 @@ The dashboard command prints a private link to the embedded interface at `127.0.
 - The native capture engine saves static HTML, inlines supported same-origin styles and images, and disables scripts and live resources. Pages requiring JavaScript, login or third-party assets may be incomplete. It accepts public IPv4 destinations, up to 5 MiB of HTML and 32 asset downloads within a 12 MiB budget. It does not run SingleFile or archive video.
 - To build from source with Go 1.26+ and Make, run `make test build`, then `bin/naand` and `bin/naan status` in separate terminals. `make linux` creates the x86-64 package. The repository's `./naan` shell launcher is separate from the compiled CLI.
 
+### Customize your node
+
+You can save a page immediately. When you’re ready, choose **Set up node** in the dashboard. Give the node a local name and choose whose requests it accepts. The name appears in the dashboard and `naan status`. Changing it keeps the same signing key and doesn’t publish a Nostr profile.
+
+Choose one to eight Nostr relays and one to eight Blossom servers. Use public `wss://` relay URLs and `https://` Blossom origins with public IPv4 connectivity. Different operators give you better coverage if one goes offline. Keep some relays in common with the people who send requests and look up your receipts.
+
+Review your choices before saving. Local mode remembers your choices without connecting. To change one later, open **Node settings** and choose **Edit** beside it. Changing servers won’t move existing files or receipts.
+
 ### Optional public archiving
 
 Select a policy in the dashboard or run `naan start self YOUR_NPUB` with your **personal public** npub. The daemon uses its own generated key to sign receipts. Choose **Me and people I follow** to include your Nostr follow list or **Everyone** to serve arbitrary requesters. Accepting public requests uses disk and bandwidth and exposes the node's IP address to requested sites. Use an isolated host for untrusted requests.
 
 The node checks public relays every minute for signed 📚 reactions from the last 24 hours. It checks for existing receipts before saving a new page. The queue survives restarts and allows three processing attempts per URL. Successful mirror uploads and signed receipts are reused after a failure. The daemon checks that a relay can return the signed receipt. `naan pause` stops new public work and keeps local capture available. An in-progress job may finish. The policy persists across restarts.
 
-To test **Myself** through the public viewer, sign a real request with the matching Nostr account. Guest requests use a one-time identity. Public requests, URLs and uploaded copies are public. The daemon connects to external Nostr and Blossom servers. Neither server runs on your desktop.
+To test **Only me** through the public viewer, sign a real request with the matching Nostr account. Guest requests use a one-time identity. Public requests, URLs and uploaded copies are public. The daemon connects to external Nostr and Blossom servers. Neither server runs on your desktop.
 
 ### Run the viewer from source
 
